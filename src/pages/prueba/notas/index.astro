@@ -1,25 +1,23 @@
 ---
 import Prueba from '../../../layouts/Prueba.astro';
 import AutoraTag from '../../../components/Autora.astro';
-import { notasPublicadas, autoraDe, fechaBonita, minutosLectura, elegirDestacada } from '../../../lib/notas';
+import { notasPublicadas, fechaBonita, minutosLectura, elegirDestacada } from '../../../lib/notas';
 
 // Si ya hay notas reales (subidas desde Pages CMS) se muestran; si no, tarjetas de ejemplo.
 const p = '/prueba';
 const POR_PAGINA = 9;
 const notas = await notasPublicadas();
-const items = await Promise.all(notas.map(async (n) => ({ nota: n, autora: await autoraDe(n) })));
+const items = notas.map((n) => ({ nota: n, autora: n.autora }));
 const destacada = items.find((i) => i.nota.id === elegirDestacada(notas)?.id);
 
-// value = lo que guarda el CMS en «categoria» (ver .pages.yml); label = lo que se ve en el botón
-const filtros = [
-  { value: 'Noticia', label: 'Noticias' },
-  { value: 'Opinión', label: 'Opinión' },
-  { value: 'Comunidad', label: 'Comunidad' },
-  { value: 'Eventos', label: 'Eventos' },
-];
+// Los filtros salen de las categorías de WordPress que tengan al menos una nota.
+// Mientras no haya notas, se muestran las categorías previstas.
+const usadas = [...new Set(notas.map((n) => n.categoria).filter((c): c is string => !!c))];
+const filtros = (usadas.length > 0 ? usadas : ['Noticia', 'Opinión', 'Comunidad', 'Eventos'])
+  .map((c) => ({ value: c, label: c }));
 const ejemplo = ['Noticia', 'Opinión', 'Comunidad', 'Noticia', 'Eventos', 'Opinión'];
 ---
-<Prueba title="Notas">
+<Prueba title="Notas" description="Notas y noticias sobre mujeres en el gaming, escritas por el aquelarre.">
   <section class="wrap" style="padding-top: 72px; padding-bottom: 32px; display: flex; flex-direction: column; gap: 20px">
     <p class="kicker">Blog</p>
     <h1 class="titulo">Notas</h1>
@@ -34,13 +32,13 @@ const ejemplo = ['Noticia', 'Opinión', 'Comunidad', 'Noticia', 'Eventos', 'Opin
     {destacada
       ? (
         <a class="lift row box" href={`${p}/notas/${destacada.nota.id}/`} style="text-decoration: none; color: var(--ink); border-radius: 20px; align-items: stretch">
-          {destacada.nota.data.portada
-            ? <img src={destacada.nota.data.portada} alt="" style="flex: 3 1 400px; min-height: 360px; object-fit: cover; border-radius: 12px" />
+          {destacada.nota.portada
+            ? <img src={destacada.nota.portada} alt="" style="flex: 3 1 400px; min-height: 360px; object-fit: cover; border-radius: 12px" />
             : <div class="ph" style="flex: 3 1 400px; min-height: 360px; border-radius: 12px">IMAGEN DE LA NOTA DESTACADA</div>}
           <div style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 14px; justify-content: center">
-            <span class="meta">Destacada · {destacada.nota.data.categoria ?? 'Nota'} · {fechaBonita(destacada.nota.data.fecha)}</span>
-            <strong style="font-size: clamp(28px, 3vw, 36px); letter-spacing: -0.02em; line-height: 1.1">{destacada.nota.data.titulo}</strong>
-            {destacada.nota.data.resumen && <span style="font-size: 18px; color: #333; line-height: 1.7">{destacada.nota.data.resumen}</span>}
+            <span class="meta">Destacada · {destacada.nota.categoria ?? 'Nota'} · {fechaBonita(destacada.nota.fecha)}</span>
+            <strong style="font-size: clamp(28px, 3vw, 36px); letter-spacing: -0.02em; line-height: 1.1">{destacada.nota.titulo}</strong>
+            {destacada.nota.resumen && <span style="font-size: 18px; color: #333; line-height: 1.7">{destacada.nota.resumen}</span>}
             <AutoraTag autora={destacada.autora} />
             <span style="font-size: 14px; color: var(--muted)">{minutosLectura(destacada.nota)} min de lectura</span>
           </div>
@@ -63,14 +61,14 @@ const ejemplo = ['Noticia', 'Opinión', 'Comunidad', 'Noticia', 'Eventos', 'Opin
     <div class="grid" data-notas-lista style="grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 28px">
       {destacada
         ? items.map(({ nota, autora }) => (
-          <a class="lift card" href={`${p}/notas/${nota.id}/`} data-tag={nota.data.categoria ?? ''} data-es-destacada={nota.id === destacada.nota.id ? '' : undefined}>
-            {nota.data.portada
-              ? <img src={nota.data.portada} alt="" style="width: 100%; height: 210px; object-fit: cover; border-radius: 16px" loading="lazy" />
+          <a class="lift card" href={`${p}/notas/${nota.id}/`} data-tag={nota.categoria ?? ''} data-es-destacada={nota.id === destacada.nota.id ? '' : undefined}>
+            {nota.portada
+              ? <img src={nota.portada} alt="" style="width: 100%; height: 210px; object-fit: cover; border-radius: 16px" loading="lazy" />
               : <div class="ph" style="height: 210px; border-radius: 16px">IMAGEN</div>}
-            <span class="meta">{nota.data.categoria ?? 'Nota'} · {fechaBonita(nota.data.fecha)}</span>
-            <strong style="font-size: 21px; line-height: 1.3">{nota.data.titulo}</strong>
-            {nota.data.resumen && <span style="color: var(--muted)">{nota.data.resumen}</span>}
-            <span style="font-size: 14px; color: var(--muted)">Por {autora?.data.nombre ?? 'Aquelarre'} · {minutosLectura(nota)} min</span>
+            <span class="meta">{nota.categoria ?? 'Nota'} · {fechaBonita(nota.fecha)}</span>
+            <strong style="font-size: 21px; line-height: 1.3">{nota.titulo}</strong>
+            {nota.resumen && <span style="color: var(--muted)">{nota.resumen}</span>}
+            <span style="font-size: 14px; color: var(--muted)">Por {autora.nombre} · {minutosLectura(nota)} min</span>
           </a>
         ))
         : ejemplo.map((c) => (

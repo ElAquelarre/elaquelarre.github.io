@@ -4,8 +4,18 @@
 // Cuando el equipo apruebe estructura y diseño, estas páginas pasan a la raíz.
 interface Props {
   title: string;
+  /** Para Google y para la vista previa al compartir (máx. ~155 caracteres). */
+  description?: string;
+  /** Imagen al compartir en redes (URL absoluta o ruta). */
+  image?: string;
+  type?: 'website' | 'article';
+  /** Datos estructurados para Google (schema.org). */
+  jsonld?: Record<string, unknown>;
 }
-const { title } = Astro.props;
+const { title, description = 'Aquelarre, comunidad gamer femenina.', image = '/assets/gato-aql-negro-grande.png', type = 'website', jsonld } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const imagen = new URL(image, Astro.site).href;
+const desc = description.length > 160 ? description.slice(0, 157).replace(/\s+\S*$/, '') + '…' : description;
 const p = '/prueba';
 const menu = [
   { href: `${p}/`, label: 'Inicio' },
@@ -24,6 +34,17 @@ const menu = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — Aquelarre (prueba)</title>
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:site_name" content="Aquelarre" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imagen} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
     <link rel="icon" type="image/png" href="/assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

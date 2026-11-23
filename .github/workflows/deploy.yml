@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Cada hora, para recoger las notas nuevas de WordPress
+  schedule:
+    - cron: '17 * * * *'
 
 permissions:
   contents: read

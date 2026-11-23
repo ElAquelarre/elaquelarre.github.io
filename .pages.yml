@@ -1,5 +1,6 @@
 # Configuración del panel Pages CMS (https://app.pagescms.org)
-# Las notas, autoras y eventos se guardan en src/content/ y las imágenes en public/media/.
+# Autoras y eventos se guardan en src/content/ y las imágenes en public/media/.
+# Las notas ya no van aquí: se escriben en WordPress.com (aquelarrenotas.wordpress.com).
 
 media:
   input: public/media
@@ -7,65 +8,6 @@ media:
   categories: [image]
 
 content:
-  - name: notas
-    label: Notas
-    type: collection
-    path: src/content/notas
-    format: yaml-frontmatter
-    filename:
-      template: "{year}-{month}-{day}-{primary}.md"
-      field: false
-    view:
-      primary: titulo
-      fields: [titulo, fecha, autora, destacada, borrador]
-    fields:
-      - name: titulo
-        label: Título
-        type: string
-        required: true
-      - name: fecha
-        label: Fecha
-        type: date
-        required: true
-      - name: autora
-        label: Autora
-        type: reference
-        required: true
-        description: Elige tu perfil. Tu nombre y tu foto salen en la nota.
-        options:
-          collection: autoras
-          value: "{path}"
-          label: "{nombre}"
-      - name: categoria
-        label: Categoría
-        type: select
-        options:
-          values: [Noticia, Opinión, Comunidad, Eventos]
-        description: Sirve para los filtros de la página de Notas.
-      - name: resumen
-        label: Resumen
-        type: text
-        description: Una o dos frases. Sale en la lista de notas.
-      - name: portada
-        label: Imagen de portada
-        type: image
-        description: Súbela liviana (menos de 500 KB si se puede).
-        options:
-          rename: safe
-      - name: destacada
-        label: Destacar arriba en «Notas»
-        type: boolean
-        default: false
-        description: Sale grande arriba de la lista. Si hay varias marcadas, se muestra la más nueva. Si no hay ninguna, sale la última nota.
-      - name: borrador
-        label: Borrador (todavía no publicar)
-        type: boolean
-        default: false
-        description: Márcalo si la nota no está lista. No saldrá en la web hasta que lo desmarques.
-      - name: body
-        label: Texto de la nota
-        type: rich-text
-
   - name: autoras
     label: Autoras
     type: collection
@@ -91,7 +33,7 @@ content:
       - name: foto
         label: Foto de perfil
         type: image
-        description: Cuadrada y liviana. Se ve pequeñita junto a tus notas.
+        description: Cuadrada y liviana. Se ve pequeñita junto a tus notas. Para que salga en tus notas, tu nombre aquí debe ser igual a tu nombre público en WordPress.
         options:
           rename: safe
 
