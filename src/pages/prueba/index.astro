@@ -69,7 +69,7 @@ const accesos = [
     <div class="grid" style="gap: 20px">
       {notas.length > 0
         ? notas.map((n) => (
-          <a class="lift card" href={`/notas/${n.id}/`}>
+          <a class="lift card" href={`${p}/notas/${n.id}/`}>
             {n.data.portada
               ? <img src={n.data.portada} alt="" style="width: 100%; height: 200px; object-fit: cover; border-radius: 16px" loading="lazy" />
               : <div class="ph" style="height: 200px; border-radius: 16px">IMAGEN DE LA NOTA</div>}

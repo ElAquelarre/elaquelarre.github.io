@@ -17,7 +17,7 @@ content:
       field: false
     view:
       primary: titulo
-      fields: [titulo, fecha, autora, borrador]
+      fields: [titulo, fecha, autora, destacada, borrador]
     fields:
       - name: titulo
         label: Título
@@ -41,6 +41,7 @@ content:
         type: select
         options:
           values: [Noticia, Opinión, Comunidad, Eventos]
+        description: Sirve para los filtros de la página de Notas.
       - name: resumen
         label: Resumen
         type: text
@@ -51,6 +52,11 @@ content:
         description: Súbela liviana (menos de 500 KB si se puede).
         options:
           rename: safe
+      - name: destacada
+        label: Destacar arriba en «Notas»
+        type: boolean
+        default: false
+        description: Sale grande arriba de la lista. Si hay varias marcadas, se muestra la más nueva. Si no hay ninguna, sale la última nota.
       - name: borrador
         label: Borrador (todavía no publicar)
         type: boolean

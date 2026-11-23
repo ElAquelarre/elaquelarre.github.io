@@ -24,6 +24,7 @@ const notas = defineCollection({
     autora: z.string().optional().nullable(),
     portada: z.string().optional().nullable(),
     resumen: z.string().optional().nullable(),
+    destacada: z.boolean().optional().default(false),
     borrador: z.boolean().optional().default(false),
   }),
 });
