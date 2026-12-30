@@ -8,10 +8,11 @@ export async function eventosPublicados(): Promise<Evento[]> {
   return todos.sort((a, b) => b.data.fecha.getTime() - a.data.fecha.getTime());
 }
 
-/** «Jun 2026»: en la web solo se muestra mes y año. */
+/** «Jun 2026»: en la web solo se muestra mes y año, o solo el año si no se recuerda el mes. */
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-export function mesAnio(d: Date): string {
-  return `${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+export function mesAnio(e: Evento): string {
+  const d = e.data.fecha;
+  return e.data.soloAnio ? String(d.getUTCFullYear()) : `${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 export function dondeFue(e: Evento): string {

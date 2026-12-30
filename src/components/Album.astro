@@ -40,7 +40,7 @@ const movil = anchos(eventos.length, [2, 1, 1], 2);
         ? <img src={e.data.portada} alt="" loading="lazy" />
         : <span class="ph vacia" aria-hidden="true">FOTO</span>}
       <span class="pie">
-        <span class="meta">{e.data.tipo} · {mesAnio(e.data.fecha)}</span>
+        <span class="meta">{e.data.tipo} · {mesAnio(e)}</span>
         <strong>{e.data.nombre}</strong>
         {dondeFue(e) && <span class="donde">{dondeFue(e)}</span>}
       </span>

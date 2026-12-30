@@ -1,16 +1,112 @@
 ---
 import Prueba from '../../layouts/Prueba.astro';
-import PreguntaEquipo from '../../components/PreguntaEquipo.astro';
+import Gato from '../../components/Gato.astro';
+import { DISCORD } from '../../lib/correo';
+import { eventosPublicados, mesAnio } from '../../lib/eventos';
+
+const p = '/prueba';
+const torneos = (await eventosPublicados()).filter((e) => e.data.tipo === 'Torneo');
+// Lo que se sabe de cada torneo por las transmisiones del canal de Aquelarre. Los que no están aquí salen solo con su ficha.
+const extra: Record<string, { juego: string; edicion: string; dato: string; clip?: string; final?: string }> = {
+  'torneo-comunitario-lol-aram': { juego: 'League of Legends', edicion: 'Torneo comunitario ARAM', dato: 'Más por jugar juntas que por el ranking.' },
+  'torneo-lol-2024': { juego: 'League of Legends', edicion: 'Aquelarre Tournament', dato: 'Ocho equipos. Final: Celestius contra Quartzus.', clip: '/media/torneo-lol-2024.mp4', final: 'https://www.youtube.com/watch?v=93MzwpH2M4M' },
+  'torneo-valorant-2023': { juego: 'Valorant', edicion: 'Aquelarre Tournament, segunda edición', dato: 'Ocho equipos con nombre de planeta. Final: Urano contra Mercurio.', clip: '/media/torneo-valorant-2023.mp4', final: 'https://www.youtube.com/watch?v=QwZjqKLb9SY' },
+  'torneo-valorant-2022': { juego: 'Valorant', edicion: 'Aquelarre Tournament, primera edición', dato: 'El torneo con el que empezó todo.' },
+};
+// Casillas del bracket: columna, fila (en píxeles del dibujo)
+const casillas = [[0, 10], [0, 80], [0, 170], [0, 240], [190, 45], [190, 205], [380, 125]];
+const lineas = ['M130 32H160V67H190', 'M130 102H160V67H190', 'M130 192H160V227H190', 'M130 262H160V227H190', 'M320 67H350V147H380', 'M320 227H350V147H380'];
 ---
-<Prueba title="Torneos">
-  <section class="wrap" style="padding-top: 72px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 20px">
-    <p class="kicker">Torneos</p>
-    <h1 class="titulo">Torneos</h1>
+<Prueba title="Torneos" description="Los torneos femeninos de Aquelarre: los que ya jugamos y el que viene.">
+  <section class="wrap portada proximo" aria-labelledby="h-torneos">
+    <div class="texto">
+      <p class="kicker">Torneos</p>
+      <h1 id="h-torneos" class="titulo">Próximamente</h1>
+      <p class="bajada">Estamos armando los torneos aquí mismo, en la web: inscripciones, brackets y resultados. En el Discord avisamos primero.</p>
+      <div class="chips"><a class="btn dark" href={DISCORD} target="_blank" rel="noopener">Entrar al Discord</a></div>
+    </div>
+    <svg class="bracket" viewBox="-2 0 516 296" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      {lineas.map((d, i) => <path class="linea" style={`--i: ${i}`} pathLength="1" d={d} />)}
+      {casillas.map(([x, y], i) => (
+        <g class="casilla" style={`--i: ${i}`}>
+          <rect x={x} y={y} width="130" height="44" rx="12" stroke-dasharray={i === 6 ? undefined : '7 6'} fill={i === 6 ? 'currentColor' : 'none'} />
+          {i < 6 && <text x={x + 65} y={y + 31} text-anchor="middle" fill="currentColor" stroke="none">?</text>}
+          {i === 6 && <path class="estrella" d={`M${x + 65} ${y + 6}C${x + 66} ${y + 18} ${x + 69} ${y + 21} ${x + 79} ${y + 22}C${x + 69} ${y + 23} ${x + 66} ${y + 26} ${x + 65} ${y + 38}C${x + 64} ${y + 26} ${x + 61} ${y + 23} ${x + 51} ${y + 22}C${x + 61} ${y + 21} ${x + 64} ${y + 18} ${x + 65} ${y + 6}Z`} stroke="none" />}
+        </g>
+      ))}
+    </svg>
   </section>
-  <PreguntaEquipo
-    pregunta="¿Nos asociamos con una plataforma de torneos o los hacemos aquí en la web?"
-    a={{ t: 'A. Plataforma aliada', d: 'Inscripciones y brackets en la plataforma. Esta página muestra el próximo torneo, los pasados y el botón para inscribirse allá.' }}
-    b={{ t: 'B. Aquí en la web', d: 'Inscripción, brackets y resultados dentro de aquelarregg.com. Requiere cuentas de usuaria y base de datos.' }}
-    hueco="CONTENIDO DE LA PÁGINA — se diseña cuando el equipo decida"
-  />
+
+  <section class="wrap" aria-labelledby="h-jugados" style="padding-top: 56px; padding-bottom: 72px">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px">
+      <h2 id="h-jugados" class="sec">Los que ya jugamos</h2>
+      <button class="icon pausa" type="button" data-pausa aria-label="Pausar videos">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="p" d="M6 4h4v16H6zM14 4h4v16h-4z" /><path class="m" d="M7 4l13 8-13 8z" /></svg>
+      </button>
+    </div>
+    <ul class="jugados">
+      {torneos.map((t) => {
+        const x = extra[t.id];
+        return (
+          <li>
+            <a class="lift torneo" href={`${p}/eventos/${t.id}/`}>
+              <div class="medio">
+                {x?.clip ? <video src={x.clip} poster={x.clip.replace('.mp4', '-clip.webp')} muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>
+                  : t.data.portada ? <img src={t.data.portada} alt="" loading="lazy" />
+                  : <Gato style="width: 96px; color: var(--lilac)" />}
+              </div>
+              <span class="meta">{x?.juego ?? 'Torneo'} · {mesAnio(t)}</span>
+              <strong>{x?.edicion ?? t.data.nombre}</strong>
+              <span class="dato">{x?.dato ?? t.data.resumen}</span>
+            </a>
+            {x?.final && <a class="final" href={x.final} target="_blank" rel="noopener" aria-label={`Ver la final de ${x.edicion}, ${x.juego}, en YouTube`}>Ver la final</a>}
+          </li>
+        );
+      })}
+    </ul>
+  </section>
 </Prueba>
+
+<style>
+  .proximo { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 72px; border-bottom: 1.5px solid var(--linea); }
+  .texto { display: flex; flex-direction: column; gap: 20px; }
+  .proximo h1 { font-size: clamp(36px, 4.9vw, 78px); }
+  .bajada { margin: 0; font-size: 20px; line-height: 1.6; max-width: 44ch; }
+  .bracket { width: 100%; height: auto; color: var(--titulo); }
+  .bracket text { font: 400 25px var(--f-titulo); }
+  .estrella { fill: var(--bg); transform-box: fill-box; transform-origin: center; animation: late 3s ease-in-out infinite; }
+  .linea { stroke-dasharray: 1; animation: dibuja 7s ease-in-out infinite; animation-delay: calc(var(--i) * .15s); }
+  .linea:nth-of-type(n + 5) { animation-delay: 1.3s; }
+  @keyframes dibuja { 0% { stroke-dashoffset: 1; } 22%, 86% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+  @keyframes late { 50% { transform: scale(.6) rotate(20deg); } }
+
+  .jugados { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 20px; }
+  .torneo { display: flex; flex-direction: column; color: var(--ink); text-decoration: none; }
+  .medio { aspect-ratio: 16 / 10; margin-bottom: 14px; border-radius: 16px; overflow: hidden; background: var(--purple); display: flex; align-items: center; justify-content: center; }
+  .medio :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+  .torneo strong { font-size: 19px; line-height: 1.3; margin-top: 4px; }
+  .torneo:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .dato { margin-top: 6px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+  .final { display: inline-block; margin-top: 6px; padding: 8px 0; font-weight: 600; font-size: 15px; text-underline-offset: 4px; }
+  .pausa .m, .pausa[data-estado='pausa'] .p { display: none; }
+  .pausa[data-estado='pausa'] .m { display: block; }
+  @media (max-width: 900px) { .proximo h1 { font-size: clamp(34px, 9.6vw, 72px); } .proximo { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 48px; padding-bottom: 56px; } .bracket { max-width: 480px; } .jugados { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .jugados { gap: 28px 14px; } .medio { border-radius: 12px; } .torneo strong { font-size: 16px; } .dato { font-size: 14px; } .torneo .meta { font-size: 16px; } }
+  @media (prefers-reduced-motion: reduce) { .linea, .estrella { animation: none; } }
+</style>
+
+<script>
+  const boton = document.querySelector<HTMLButtonElement>('[data-pausa]')!;
+  const videos = [...document.querySelectorAll<HTMLVideoElement>('.jugados video')];
+  const vistos = new Set<Element>();
+  let pausada = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const poner = () => {
+    boton.setAttribute('aria-label', pausada ? 'Reproducir videos' : 'Pausar videos');
+    boton.dataset.estado = pausada ? 'pausa' : 'marcha';
+    videos.forEach((v) => { if (!pausada && vistos.has(v)) v.play().catch(() => {}); else v.pause(); });
+  };
+  boton.addEventListener('click', () => { pausada = !pausada; poner(); });
+  const ojo = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) vistos.add(e.target); else vistos.delete(e.target); }); poner(); });
+  videos.forEach((v) => ojo.observe(v));
+  poner();
+</script>

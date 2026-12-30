@@ -1,69 +1,79 @@
 ---
+import { DISCORD } from '../../lib/correo';
 import Prueba from '../../layouts/Prueba.astro';
 import { notasPublicadas, fechaBonita } from '../../lib/notas';
+import GatoAnimado from '../../components/GatoAnimado.astro';
 import Album from '../../components/Album.astro';
 import { eventosPublicados } from '../../lib/eventos';
+import { getCollection } from 'astro:content';
+import Accesos from '../../components/Accesos.astro';
+import Icono from '../../components/Icono.astro';
+import Abanico from '../../components/Abanico.astro';
 
 const p = '/prueba';
 const notas = (await notasPublicadas()).slice(0, 3);
 const ejemplo = [
   { cat: 'NOTICIA' }, { cat: 'OPINIÓN' }, { cat: 'COMUNIDAD' },
 ];
-const eventos = (await eventosPublicados()).slice(0, 5);
-const accesos = [
-  { href: `${p}/torneos/`, t: 'Jugar un torneo', d: 'Próximos torneos e inscripciones' },
-  { href: `${p}/entradas/`, t: 'Venir a un evento', d: 'Entradas para afters, juegotecas y más' },
-  { href: `${p}/notas/`, t: 'Leer las notas', d: 'Noticias del gaming femenino' },
-  { href: `${p}/apoyanos/`, t: 'Apoyar al aquelarre', d: 'Donaciones y marcas aliadas' },
+const todos = await eventosPublicados();
+const eventos = todos.filter((e) => e.data.portada).slice(0, 5);
+// Tres puestos del mercadillo a la vista de todo el mundo; el resto se abre con cuenta.
+const aprobadas = (await getCollection('cartas')).map((c) => c.data).filter((c) => c.aprobada);
+const puestos = aprobadas.length >= 3 ? aprobadas.slice(0, 6) : [
+  { nick: '[NICK]', clase: 'Creadora', hace: '[Qué crea]', ciudad: '[CIUDAD]', foto: null },
+  { nick: '[NICK]', clase: 'Cosplayer', hace: '[Qué personajes hace]', ciudad: '[CIUDAD]', foto: null },
+  { nick: '[TIENDA]', clase: 'Tienda', hace: '[Qué vende]', ciudad: '[CIUDAD]', foto: null },
 ];
 ---
 <Prueba title="Inicio">
-  <section class="wrap row" style="gap: 40px; padding-top: 72px; padding-bottom: 64px; align-items: center">
-    <div style="flex: 3 1 480px; display: flex; flex-direction: column; gap: 28px">
-      <p class="kicker">Comunidad gamer · Colombia</p>
-      <h1 style="margin: 0; font-size: clamp(40px, 7vw, 96px); font-weight: 800; letter-spacing: -0.03em; line-height: 1">[FRASE QUE DICE QUÉ ES AQUELARRE EN UNA LÍNEA]</h1>
-      <p style="margin: 0; font-size: clamp(20px, 2.4vw, 30px); line-height: 1.4; font-weight: 500">Aquí encuentras: <a href={`${p}/torneos/`}>torneos</a>, <a href={`${p}/lo-que-hemos-hecho/`}>eventos</a>, <a href={`${p}/nosotras/`}>comunidad</a> y <a href={`${p}/notas/`}>notas</a> sobre mujeres en el gaming.</p>
+  <section class="wrap row portada hero" style="gap: 40px; padding-top: clamp(24px, 5vh, 56px); padding-bottom: clamp(28px, 6vh, 64px); align-items: center">
+    <div style="flex: 3 1 480px; display: flex; flex-direction: column; gap: clamp(16px, 3vh, 28px)">
+      <p class="kicker">Comunidad gamer femenina</p>
+      <h1 class="titulo lema"><span>Toda <em>bruja</em> tiene</span> <span>su aquelarre</span></h1>
+      <p style="margin: 0; font-size: clamp(20px, min(2.1vw, 3.2vh), 30px); line-height: 1.4; font-weight: 500">Queríamos un espacio para jugar tranquilas y conocernos, así que lo creamos. Hoy hacemos torneos, eventos y contenido entre todas.</p>
       <div class="chips" style="gap: 12px">
-        <a class="btn dark" href="#unete">Únete a la comunidad</a>
+        <a class="btn dark" href={DISCORD} target="_blank" rel="noopener">Entrar al aquelarre</a>
         <a class="btn" href={`${p}/lo-que-hemos-hecho/`}>Mira lo que hemos hecho</a>
       </div>
     </div>
     <div style="flex: 2 1 300px; display: flex; align-items: center; justify-content: center">
-      <img src="/assets/gato-aql-negro-grande.png" alt="" width="399" height="383" style="width: min(100%, 460px); height: auto" />
+      <GatoAnimado style="width: min(100%, 440px, 58vh); color: var(--titulo)" />
     </div>
   </section>
 
-  <section class="wrap" aria-labelledby="h-que" style="padding-top: 56px; padding-bottom: 56px; border-top: 1.5px solid var(--ink)">
-    <h2 id="h-que" class="sec" style="margin-bottom: 28px">¿Qué quieres hacer?</h2>
-    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px">
-      {accesos.map((a) => (
-        <a class="lift card box" href={a.href} style="gap: 14px; padding: 24px; min-height: 220px">
-          <div class="ph" style="height: 110px">ilustración</div>
-          <strong style="font-size: 22px">{a.t}</strong>
-          <span style="color: var(--muted)">{a.d}</span>
-        </a>
-      ))}
+  <section class="wrap" aria-labelledby="h-que" style="padding-top: 56px; padding-bottom: 56px; border-top: 1.5px solid var(--linea)">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px">
+      <h2 id="h-que" class="sec">¿Qué quieres hacer?<Icono n="cometa" /></h2>
+      <button class="icon pausa" type="button" data-accesos-pausa aria-label="Pausar movimiento">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="p" d="M6 4h4v16H6zM14 4h4v16h-4z" /><path class="m" d="M7 4l13 8-13 8z" /></svg>
+      </button>
     </div>
+    <Accesos base={p} />
   </section>
 
-  <div class="wrap" style="display: flex; justify-content: flex-end"><div class="ph gato">gato asomándose</div></div>
+  <section class="wrap row oscura" aria-labelledby="h-comunidad" style="flex-direction: row-reverse; gap: 48px; padding-top: 72px; padding-bottom: 72px; align-items: center">
+    <div style="flex: 3 1 400px; display: flex; flex-direction: column; gap: 20px">
+      <h2 id="h-comunidad" class="titulo" style="margin: 0; font-size: clamp(32px, 4.6vw, 60px); line-height: 1.06">Hay puesto en el caldero</h2>
+      <p style="margin: 0; font-size: 20px; line-height: 1.6; max-width: 46ch">Saca tu carta, vota el próximo plan y pásate por el mercadillo de creadoras, cosplayers y tiendas de la comunidad.</p>
+      <div class="chips"><a class="btn" href={`${p}/comunidad/`}>Entrar a Comunidad</a></div>
+    </div>
+    <div class="abanico" style="flex: 3 1 340px">
+      <Icono n="trio" class="a1" /><Icono n="destello" class="a2" />
+      <Abanico cartas={puestos.map((c) => ({ nick: c.nick, clase: c.clase, hace: c.hace, lugar: c.ciudad, foto: c.foto }))} />
+    </div>
+  </section>
 
   <section class="wrap" aria-labelledby="h-hecho" style="padding-top: 64px; padding-bottom: 64px">
     <div style="display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 28px">
-      <h2 id="h-hecho" class="sec">Lo que hemos hecho</h2>
+      <h2 id="h-hecho" class="sec">Lo que hemos hecho<Icono n="ocho" /></h2>
       <a class="btn" href={`${p}/lo-que-hemos-hecho/`}>Ver todo</a>
     </div>
     <Album eventos={eventos} base={p} />
-    <div style="display: flex; flex-wrap: wrap; gap: 40px; margin-top: 48px; border-top: 1.5px solid var(--ink); padding-top: 28px">
-      <div><strong style="font-size: 48px; letter-spacing: -0.03em">[N]</strong><p style="margin: 4px 0 0; color: var(--muted)">eventos realizados</p></div>
-      <div><strong style="font-size: 48px; letter-spacing: -0.03em">[N]</strong><p style="margin: 4px 0 0; color: var(--muted)">jugadoras en torneos</p></div>
-      <div><strong style="font-size: 48px; letter-spacing: -0.03em">[N]</strong><p style="margin: 4px 0 0; color: var(--muted)">personas en la comunidad</p></div>
-    </div>
   </section>
 
-  <section class="wrap" aria-labelledby="h-notas" style="padding-top: 64px; padding-bottom: 64px; border-top: 1.5px solid var(--ink)">
+  <section class="wrap lectura notas-inicio" aria-labelledby="h-notas" style="padding-top: 64px; padding-bottom: 64px; border-top: 1.5px solid var(--linea)">
     <div style="display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 28px">
-      <h2 id="h-notas" class="sec">Últimas notas</h2>
+      <h2 id="h-notas" class="sec">Últimas notas<Icono n="luna" /></h2>
       <a class="btn" href={`${p}/notas/`}>Todas las notas</a>
     </div>
     <div class="grid" style="gap: 20px">
@@ -87,16 +97,17 @@ const accesos = [
     </div>
   </section>
 
-  <section id="unete" class="wrap row oscura" aria-labelledby="h-unete" style="padding-top: 72px; padding-bottom: 72px; align-items: center">
-    <div style="flex: 2 1 400px; display: flex; flex-direction: column; gap: 16px">
-      <h2 id="h-unete" style="margin: 0; font-size: clamp(36px, 5vw, 64px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">[INVITACIÓN A UNIRSE AL AQUELARRE]</h2>
-      <p style="margin: 0; font-size: 18px; line-height: 1.7; color: #D0D0D0">[Qué pasa en el Discord: partidas, eventos, conversación]</p>
-      <div class="chips" style="gap: 12px">
-        <a class="btn" href="#">Entrar al Discord</a>
+  <section id="unete" class="wrap oscura cierre" aria-labelledby="h-unete">
+    <Icono n="orbita" />
+    <div class="texto">
+      <h2 id="h-unete" class="titulo" style="margin: 0; font-size: clamp(32px, 4.6vw, 60px); line-height: 1.06">Entra al aquelarre</h2>
+      <p style="margin: 0; font-size: 20px; line-height: 1.6; max-width: 40ch">Ya somos más de 600 en el Discord. Entra, preséntate o quédate leyendo callada: también vale.</p>
+      <div class="chips" style="gap: 12px; justify-content: center">
+        <a class="btn" href={DISCORD} target="_blank" rel="noopener">Entrar al Discord</a>
         <a class="btn ghost" href="https://www.instagram.com/aql.team/">Instagram @aql.team</a>
       </div>
     </div>
-    <div class="ph" style="flex: 1 1 240px; height: 240px; background: #2A2A2A; color: #CFCFCF; border-color: #777">GATO (nuevo diseño)</div>
+    <Icono n="luna" />
   </section>
 
   <section class="wrap row" aria-labelledby="h-apoyo" style="gap: 24px; padding-top: 48px; padding-bottom: 48px; align-items: center; justify-content: space-between">
@@ -107,3 +118,55 @@ const accesos = [
     </div>
   </section>
 </Prueba>
+
+<style>
+  .pausa .m, .pausa[data-estado='pausa'] .p { display: none; }
+  .pausa[data-estado='pausa'] .m { display: block; }
+  /* Dos líneas del mismo ancho: la segunda lleva la letra más grande (1.28 = proporción medida entre las dos) */
+  .lema { font-size: min(5vw, 8.6vh, 92px); line-height: 1; }
+  .lema span { display: block; width: max-content; }
+  .lema span + span { font-size: 1.28em; }
+  /* «bruja»: solo contorno, y el color la recorre como un marcador */
+  .lema em { font-style: normal; color: transparent; -webkit-text-stroke: max(1.5px, .028em) var(--titulo); background: linear-gradient(var(--titulo), var(--titulo)) 0 0 / 0 100% no-repeat; -webkit-background-clip: text; background-clip: text; animation: marca 6s cubic-bezier(.65,0,.35,1) infinite; }
+  @keyframes marca {
+    0%, 12% { background-size: 0 100%; background-position: 0 0; }
+    34%, 62% { background-size: 100% 100%; background-position: 0 0; }
+    62.01% { background-size: 100% 100%; background-position: 100% 0; }
+    84%, 100% { background-size: 0 100%; background-position: 100% 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .lema em { animation: none; } }
+  @media (max-width: 900px) { .lema { font-size: min(9vw, 64px); } }
+  h2.sec { display: flex; align-items: center; gap: 14px; }
+  h2.sec :global(.icono) { flex: none; width: 1em; height: 1em; }
+  .cierre { display: grid; grid-template-columns: 1fr minmax(0, 640px) 1fr; align-items: center; justify-items: center; gap: 32px; padding-top: 88px; padding-bottom: 88px; }
+  .cierre .texto { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+  .cierre > :global(.icono) { width: min(100%, 190px); color: var(--titulo); overflow: visible; }
+  /* Órbita: el aro se mece y un punto le da la vuelta. Luna: se mece como colgada. Las dos estrellas laten. */
+  .cierre :global(.aro) { transform-origin: 50px 54px; animation: mece 9s ease-in-out infinite; }
+  .cierre :global(.satelite) { display: block; offset-path: path('M4 54a46 23 0 1 0 92 0a46 23 0 1 0 -92 0'); animation: orbita 7s linear infinite; }
+  .cierre :global(.media) { transform-origin: 50px 0; animation: mece 7s ease-in-out infinite; }
+  .cierre :global(.brillo) { transform-box: fill-box; transform-origin: center; animation: late 3.4s ease-in-out infinite; }
+  .cierre > :global(.icono:last-child .brillo) { animation-duration: 2.6s; animation-delay: -1s; }
+  @keyframes orbita { to { offset-distance: 100%; } }
+  @keyframes mece { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+  @keyframes late { 0%, 100% { transform: scale(1); } 50% { transform: scale(.62) rotate(20deg); } }
+  @media (prefers-reduced-motion: reduce) { .cierre :global(:is(.aro, .satelite, .media, .brillo)) { animation: none; } }
+  @media (max-width: 760px) {
+    .cierre { grid-template-columns: 1fr 1fr; gap: 28px 20px; padding-top: 64px; padding-bottom: 64px; }
+    .cierre .texto { grid-column: 1 / -1; order: 1; }
+    .cierre > :global(.icono) { width: 76px; }
+    .cierre > :global(.icono:first-child) { justify-self: end; }
+    .cierre > :global(.icono:last-child) { justify-self: start; }
+  }
+  .abanico { position: relative; }
+  .abanico :global(.icono) { position: absolute; color: var(--titulo); }
+  .abanico :global(.a1) { width: 72px; right: 0; top: -34px; }
+  .abanico :global(.a2) { width: 44px; left: 0; bottom: -26px; }
+  /* Cada estrella titila a su ritmo */
+  .abanico :global(.icono path) { transform-box: fill-box; transform-origin: center; animation: titila 2.8s ease-in-out infinite; }
+  .abanico :global(.a1 path:nth-child(2)) { animation-duration: 2.2s; animation-delay: -.9s; }
+  .abanico :global(.a1 path:nth-child(3)) { animation-duration: 1.7s; animation-delay: -.4s; }
+  .abanico :global(.a2 path) { animation-duration: 3.2s; animation-delay: -1.6s; }
+  @keyframes titila { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.35) rotate(45deg); opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .abanico :global(.icono path) { animation: none; } }
+</style>

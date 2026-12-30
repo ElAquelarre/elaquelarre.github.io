@@ -1,0 +1,46 @@
+---
+// Gato con llamas animadas (WebP animado, bucle de 4 s; versión ligera para celular): negro de día, lila de noche.
+// El vector fijo se ve mientras carga, sin JavaScript o si la persona pide menos movimiento.
+import Gato from './Gato.astro';
+interface Props { style?: string; }
+const { style } = Astro.props;
+---
+<div class="gato-animado" style={style} data-gato-animado data-dia="/assets/gato-animado-negro" data-noche="/assets/gato-animado-lila">
+  <Gato style="display: block; width: 100%" />
+  <img alt="" width="787" height="752" hidden />
+</div>
+
+<style>
+  .gato-animado { position: relative; }
+  /* La imagen trae margen para que las llamas no se corten: estos valores lo alinean con el vector */
+  .gato-animado img { position: absolute; left: -3.82%; top: -2.66%; width: 107.37%; max-width: none; height: auto; pointer-events: none; }
+  .gato-animado img[hidden] { display: none; }
+  .gato-animado.lista :global(svg) { visibility: hidden; }
+</style>
+
+<script>
+  const raiz = document.documentElement;
+  const celular = matchMedia('(max-width: 700px)').matches;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll<HTMLElement>('[data-gato-animado]').forEach((caja) => {
+    const img = caja.querySelector('img')!;
+    // Solo se descarga el gato del modo activo
+    const actualizar = () => {
+      caja.classList.remove('lista');
+      img.hidden = true;
+      if (quieto.matches) return;
+      const src = `${raiz.dataset.modo === 'noche' ? caja.dataset.noche : caja.dataset.dia}-${celular ? 480 : 660}.webp`;
+      const mostrar = () => {
+        if (img.getAttribute('src') !== src || quieto.matches) return;
+        img.hidden = false;
+        caja.classList.add('lista');
+      };
+      img.onload = mostrar;
+      if (img.getAttribute('src') !== src) img.src = src;
+      else if (img.complete && img.naturalWidth) mostrar();
+    };
+    actualizar();
+    new MutationObserver(actualizar).observe(raiz, { attributes: true, attributeFilter: ['data-modo'] });
+    quieto.addEventListener('change', actualizar);
+  });
+</script>

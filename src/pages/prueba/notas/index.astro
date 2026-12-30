@@ -1,5 +1,6 @@
 ---
 import Prueba from '../../../layouts/Prueba.astro';
+import { escribir } from '../../../lib/correo';
 import AutoraTag from '../../../components/Autora.astro';
 import { notasPublicadas, fechaBonita, minutosLectura, elegirDestacada } from '../../../lib/notas';
 
@@ -19,9 +20,9 @@ const ejemplo = ['Noticia', 'Opinión', 'Comunidad', 'Noticia', 'Eventos', 'Opin
 ---
 <Prueba title="Notas" description="Notas y noticias sobre mujeres en el gaming, escritas por el aquelarre.">
   <section class="wrap" style="padding-top: 72px; padding-bottom: 32px; display: flex; flex-direction: column; gap: 20px">
-    <p class="kicker">Blog</p>
+    <p class="kicker">El chisme gamer</p>
     <h1 class="titulo">Notas</h1>
-    <p style="margin: 0; font-size: 20px; line-height: 1.7; max-width: 52ch">[Una línea: noticias y notas sobre mujeres en el gaming, escritas por el aquelarre]</p>
+    <p style="margin: 0; font-size: 20px; line-height: 1.7; max-width: 52ch">Noticias, opiniones y cuentos de mujeres en el gaming, escritos por nosotras.</p>
     <div class="chips" role="group" aria-label="Filtrar por categoría" data-notas-filtros style="margin-top: 8px">
       <button type="button" class="btn" data-f="*" aria-pressed="true">Todas</button>
       {filtros.map((f) => <button type="button" class="btn" data-f={f.value} aria-pressed="false">{f.label}</button>)}
@@ -38,7 +39,7 @@ const ejemplo = ['Noticia', 'Opinión', 'Comunidad', 'Noticia', 'Eventos', 'Opin
           <div style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 14px; justify-content: center">
             <span class="meta">Destacada · {destacada.nota.categoria ?? 'Nota'} · {fechaBonita(destacada.nota.fecha)}</span>
             <strong style="font-size: clamp(28px, 3vw, 36px); letter-spacing: -0.02em; line-height: 1.1">{destacada.nota.titulo}</strong>
-            {destacada.nota.resumen && <span style="font-size: 18px; color: #333; line-height: 1.7">{destacada.nota.resumen}</span>}
+            {destacada.nota.resumen && <span style="font-size: 18px; color: var(--ink); line-height: 1.7">{destacada.nota.resumen}</span>}
             <AutoraTag autora={destacada.autora} />
             <span style="font-size: 14px; color: var(--muted)">{minutosLectura(destacada.nota)} min de lectura</span>
           </div>
@@ -50,7 +51,7 @@ const ejemplo = ['Noticia', 'Opinión', 'Comunidad', 'Noticia', 'Eventos', 'Opin
           <div style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 14px; justify-content: center">
             <span class="meta">Destacada · Noticia · [FECHA]</span>
             <strong style="font-size: clamp(28px, 3vw, 36px); letter-spacing: -0.02em; line-height: 1.1">[TÍTULO DE LA NOTA DESTACADA]</strong>
-            <span style="font-size: 18px; color: #333; line-height: 1.7">[Resumen de dos líneas]</span>
+            <span style="font-size: 18px; color: var(--ink); line-height: 1.7">[Resumen de dos líneas]</span>
             <span style="font-size: 14px; color: var(--muted)">Por [AUTORA] · [N] min de lectura</span>
           </div>
         </a>
@@ -82,17 +83,15 @@ const ejemplo = ['Noticia', 'Opinión', 'Comunidad', 'Noticia', 'Eventos', 'Opin
         ))}
     </div>
     <p data-notas-vacio hidden style="margin: 0; padding: 32px 0; font-size: 18px; color: var(--muted)">Todavía no hay notas en esta categoría.</p>
-    <div style="display: flex; justify-content: center; margin-top: 40px"><button type="button" class="btn" data-notas-mas hidden>Cargar más notas</button></div>
+    <div style="display: flex; justify-content: center; margin-top: 40px"><button type="button" class="btn" data-notas-mas hidden>Ver más notas</button></div>
   </section>
-
-  <div class="wrap" style="display: flex"><div class="ph gato">gato asomándose</div></div>
 
   <section class="wrap row oscura" style="gap: 24px; padding-top: 48px; padding-bottom: 48px; align-items: center; justify-content: space-between">
     <div style="flex: 1 1 380px">
       <h2 style="margin: 0 0 8px; font-size: 28px; font-weight: 800">¿Quieres escribir para el aquelarre?</h2>
-      <p style="margin: 0; color: #D0D0D0">[Cómo proponer una nota]</p>
+      <p style="margin: 0; color: var(--muted)">Cuéntanos tu idea en un par de líneas. No tiene que estar escrita todavía.</p>
     </div>
-    <a class="btn" href="#">Proponer una nota</a>
+    <a class="btn" href={escribir('Quiero proponer una nota', 'Hola, Aquelarre.\n\nDe qué se trata mi nota:\nPor qué me interesa el tema:\nMi nick o nombre:\n')}>Proponer una nota</a>
   </section>
 </Prueba>
 

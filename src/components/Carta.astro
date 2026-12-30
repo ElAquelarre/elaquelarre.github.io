@@ -1,0 +1,32 @@
+---
+// Carta coleccionable del aquelarre: brujas, creadoras, cosplayers, tiendas y directoras.
+import Gato from './Gato.astro';
+interface Props { nick: string; clase: string; hace?: string | null; lugar?: string | null; foto?: string | null; enlace?: string | null; id?: string; }
+const { nick, clase, hace, lugar, foto, enlace, id } = Astro.props;
+const color = { Creadora: 'lila', Cosplayer: 'morada', Tienda: 'mist', Directora: 'tinta', 'Bruja Maestra': 'tinta' }[clase] ?? 'lila';
+---
+<article class={`carta ${color}`} id={id}>
+  <header><strong data-c="nick" class={nick.length > 11 ? 'largo' : undefined}>{nick}</strong><span data-c="clase">{clase}</span></header>
+  <div class="arte">{foto ? <img src={foto} alt={`Foto de ${nick}`} loading="lazy" /> : <Gato />}</div>
+  <p class="hace" data-c="hace">{hace}</p>
+  <footer><span data-c="lugar">{lugar}</span>{enlace && <a href={enlace} aria-label={`Ver a ${nick}`}>Verla</a>}</footer>
+</article>
+
+<style>
+  .carta { --f: var(--lilac); --t: var(--tinta); --a: #C68FF5; width: 100%; max-width: 270px; aspect-ratio: 5 / 7.2; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 2px solid var(--tinta); border-radius: 18px; background: var(--f); color: var(--t); outline: 1.5px solid var(--t); outline-offset: -8px; }
+  .morada { --f: var(--purple); --t: #fff; --a: #8450B8; }
+  .mist { --f: var(--mist); --a: #A9BCBC; }
+  .luna { --f: #fff; --t: var(--purple); --a: #E6C2FF; }
+  .tinta { --f: var(--tinta); --t: var(--lilac); --a: var(--purple); border-color: var(--purple); }
+  header { display: flex; flex-direction: column; gap: 2px; padding: 4px 6px 0; }
+  header strong { font-family: var(--f-titulo); font-size: 23px; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+  header .largo { font-size: 19px; line-height: 24px; }
+  header span, footer { font-family: var(--f-pixel); font-size: 17px; line-height: 1.2; }
+  .arte { flex: 1; min-height: 0; margin: 0 6px; border-radius: 10px; overflow: hidden; background: var(--a); display: flex; align-items: flex-end; justify-content: center; }
+  .arte img { width: 100%; height: 100%; object-fit: cover; }
+  .arte :global(svg) { width: 78%; margin-bottom: -10%; }
+  .hace { margin: 0; padding: 0 6px; font-size: 15px; line-height: 1.35; font-weight: 500; }
+  footer { display: flex; justify-content: space-between; gap: 8px; padding: 0 6px 4px; }
+  footer a { color: inherit; }
+  @media (max-width: 560px) { .carta { margin-inline: auto; } }
+</style>

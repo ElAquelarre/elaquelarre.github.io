@@ -1,19 +1,20 @@
 ---
 import Prueba from '../../layouts/Prueba.astro';
+import { escribir } from '../../lib/correo';
 import Album from '../../components/Album.astro';
 import { eventosPublicados, mesAnio, dondeFue } from '../../lib/eventos';
 
 const p = '/prueba';
 const eventos = await eventosPublicados();
 const destacado = eventos.find((e) => e.data.destacado) ?? eventos[0];
-const filtros = ['Evento', 'Torneo', 'Activación', 'Contenido'];
-const plural: Record<string, string> = { Evento: 'Eventos', Torneo: 'Torneos', Activación: 'Activaciones', Contenido: 'Contenido' };
+const filtros = ['Evento', 'Torneo', 'Activación', 'Charla', 'Contenido'];
+const plural: Record<string, string> = { Evento: 'Eventos', Torneo: 'Torneos', Activación: 'Activaciones', Charla: 'Charlas', Contenido: 'Contenido' };
 ---
 <Prueba title="Lo que hemos hecho">
   <section class="wrap" style="padding-top: 72px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 20px">
-    <p class="kicker">Portafolio</p>
+    <p class="kicker">Pruebas de que sí salimos de la casa</p>
     <h1 class="titulo">Lo que hemos hecho</h1>
-    <p style="margin: 0; font-size: 20px; line-height: 1.7; max-width: 52ch">[Una línea: eventos, torneos y activaciones que ha hecho Aquelarre. Sirve también para mostrar a marcas.]</p>
+    <p style="margin: 0; font-size: 20px; line-height: 1.7; max-width: 52ch">Los eventos, torneos y charlas que hemos armado desde 2022, en línea y en persona.</p>
   </section>
 
   {destacado && (
@@ -24,19 +25,18 @@ const plural: Record<string, string> = { Evento: 'Eventos', Torneo: 'Torneos', A
           : <div class="ph" style="height: 100%; min-height: 420px; border-radius: 16px">FOTO DEL EVENTO DESTACADO</div>}
       </a>
       <div style="flex: 2 1 320px; display: flex; flex-direction: column; gap: 16px; justify-content: center">
-        <span class="meta">Destacado · {destacado.data.tipo} · {mesAnio(destacado.data.fecha)}</span>
+        <span class="meta">Destacado · {destacado.data.tipo} · {mesAnio(destacado)}</span>
         <h2 id="h-dest" style="margin: 0; font-size: clamp(32px, 4vw, 44px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">{destacado.data.nombre}</h2>
         <p style="margin: 0; font-size: 18px; line-height: 1.7">{dondeFue(destacado)}. {destacado.data.resumen}</p>
         <div style="display: flex; gap: 28px; flex-wrap: wrap">
-          <div><strong style="font-size: 36px">[N]</strong><p style="margin: 2px 0 0; color: var(--muted)">personas participaron</p></div>
-          <div><strong style="font-size: 36px">[N]</strong><p style="margin: 2px 0 0; color: var(--muted)">días</p></div>
+          {destacado.data.cifra && <div><strong style="font-size: 36px">{destacado.data.cifra}</strong><p style="margin: 2px 0 0; color: var(--muted)">{destacado.data.cifraTexto}</p></div>}
         </div>
         <div><a class="btn dark" href={`${p}/eventos/${destacado.id}/`}>Ver el evento</a></div>
       </div>
     </section>
   )}
 
-  <section class="wrap" aria-labelledby="h-todo" style="padding-top: 56px; padding-bottom: 72px; border-top: 1.5px solid var(--ink)">
+  <section class="wrap" aria-labelledby="h-todo" style="padding-top: 56px; padding-bottom: 72px; border-top: 1.5px solid var(--linea)">
     <h2 id="h-todo" class="sec" style="margin-bottom: 20px">El álbum</h2>
     <div class="chips" role="group" aria-label="Filtrar por tipo" data-filtros="casos" style="margin-bottom: 28px">
       <button type="button" class="btn" data-f="*" aria-pressed="true">Todo</button>
@@ -47,6 +47,6 @@ const plural: Record<string, string> = { Evento: 'Eventos', Torneo: 'Torneos', A
 
   <section class="wrap row oscura" style="gap: 24px; padding-top: 48px; padding-bottom: 48px; align-items: center; justify-content: space-between">
     <h2 style="margin: 0; font-size: 28px; font-weight: 800; flex: 1 1 380px">¿Quieres hacer algo con el aquelarre?</h2>
-    <a class="btn" href={`${p}/apoyanos/#marcas`}>Trabajemos juntas</a>
+    <a class="btn" href={escribir('Tengo una idea para hacer con ustedes', 'Hola, Aquelarre.\n\nMi idea:\nQuién soy:\n')}>Cuéntanos tu idea</a>
   </section>
 </Prueba>

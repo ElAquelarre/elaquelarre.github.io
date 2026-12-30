@@ -1,5 +1,7 @@
 ---
 nombre: Alejandra
 usuario: Morfin
-rol: Contenido y coordinación
+foto: /media/directora-morfin.webp
+enlace: https://www.instagram.com/soymorfin/
+rol: Audiovisual y web
 ---

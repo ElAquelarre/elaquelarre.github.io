@@ -1,0 +1,779 @@
+---
+import Prueba from '../../layouts/Prueba.astro';
+import { DISCORD, escribir } from '../../lib/correo';
+import Carta from '../../components/Carta.astro';
+import Abanico from '../../components/Abanico.astro';
+import Gato from '../../components/Gato.astro';
+import { getCollection } from 'astro:content';
+import { eventosPublicados } from '../../lib/eventos';
+import { readdirSync } from 'node:fs';
+
+// Un archivo de ciudades por país (datos de GeoNames, CC BY 4.0), ordenadas por población. Se carga solo el país elegido.
+const nombrePais = new Intl.DisplayNames('es', { type: 'region' });
+const paisesLista = readdirSync('public/data/ciudades').map((x) => x.replace('.json', '')).map((c) => [c, nombrePais.of(c)!] as const).sort((a, b) => a[1].localeCompare(b[1], 'es'));
+
+interface Puesto { nick: string; clase: string; hace?: string | null; ciudad?: string | null; pais?: string | null; foto?: string | null; enlace?: string | null; productos?: { nombre: string; precio?: string | null; foto?: string | null }[] | null; }
+const autoras = await getCollection('autoras');
+const directora = (id: string) => autoras.find((a) => a.id === id)!.data;
+// Las directoras con foto; cuando haya fotos de las demás, entran solas al giro.
+const abanico = ['ana-maria', 'alejandra', 'gabriela', 'alejabeta', 'ichimon'].map(directora).filter((a) => a.foto);
+const cartas = (await getCollection('cartas')).map((c) => c.data).filter((c) => c.aprobada);
+const ejemplo = ['[PRODUCTO O SERVICIO 1]', '[PRODUCTO O SERVICIO 2]', '[PRODUCTO O SERVICIO 3]'].map((nombre) => ({ nombre, precio: '[$ PRECIO]', foto: null }));
+const mazo: Puesto[] = cartas.length > 0 ? cartas : [
+  { nick: '[NICK]', clase: 'Creadora', hace: '[Qué crea y dónde verla]', ciudad: '[CIUDAD]', pais: '[PAÍS]', productos: ejemplo },
+  { nick: '[NICK]', clase: 'Cosplayer', hace: '[Personajes que ha hecho, si acepta encargos]', ciudad: '[CIUDAD]', pais: '[PAÍS]', productos: ejemplo },
+  { nick: '[TIENDA]', clase: 'Tienda', hace: '[Qué vende y si hace envíos]', ciudad: '[CIUDAD]', pais: '[PAÍS]', productos: ejemplo },
+  { nick: '[NICK]', clase: 'Creadora', hace: '[Qué crea y dónde verla]', ciudad: '[CIUDAD]', pais: '[PAÍS]', productos: ejemplo },
+];
+const delMes = cartas.find((c) => c.brujaDelMes);
+const paises = [...cartas.reduce((m, c) => (c.pais ? m.set(c.pais, (m.get(c.pais) ?? 0) + 1) : m), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
+const eventos = (await eventosPublicados()).slice(0, 4);
+const opciones = ['[JUEGO O TEMA 1]', '[JUEGO O TEMA 2]', '[JUEGO O TEMA 3]'];
+const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad, c.pais].filter(Boolean).join(', ');
+---
+{/* Niveles: visitante (sin cuenta), polilla (con cuenta), bruja (verificada en el Discord), maestra (las directoras).
+    Prototipo: el nivel se elige en la barra de prueba. Con el login real vendrá del rol de Discord y lo tiene que comprobar el servidor. */}
+<Prueba title="Comunidad" description="Saca tu carta de bruja, vota lo que hacemos y encuentra creadoras, cosplayers y tiendas del aquelarre.">
+  <section id="entrada" class="wrap row" data-para="visitante" style="gap: 48px; padding-top: 64px; padding-bottom: 72px; align-items: center">
+    <div style="flex: 3 1 440px; max-width: 620px">
+      <div data-pantalla="puerta" class="pila">
+        <p class="kicker">Comunidad</p>
+        <h1 class="titulo">Hay puesto en el caldero</h1>
+        <p class="grande">Para pasar necesitas una cuenta.</p>
+        <div class="chips" style="gap: 12px"><button type="button" class="btn dark" data-abrir-cuenta="nueva">Crear mi cuenta</button><button type="button" class="btn" data-abrir-cuenta="entrar">Iniciar sesión</button></div>
+      </div>
+
+      <div data-pantalla="caminos" class="pila" hidden>
+        <h2 class="sec" tabindex="-1" data-titulo-cuenta>Crea tu cuenta</h2>
+        <div class="caminos">
+          <button type="button" class="btn" data-camino="discord"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" /></svg><span>Continuar con Discord</span></button>
+          <button type="button" class="btn" data-camino="google"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg><span>Continuar con Google</span></button>
+          <button type="button" class="btn" data-camino="correo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7" /></svg><span>Continuar con correo</span></button>
+        </div>
+        <p style="margin: 0"><button type="button" class="enlace" data-cambiar></button></p>
+      </div>
+
+      <form data-pantalla="cuenta" class="pila" hidden>
+        <h2 class="sec" tabindex="-1" data-titulo-camino></h2>
+        <fieldset data-correo class="pila">
+          <div class="row" style="gap: 14px">
+            <label>Correo<input type="email" id="e-correo" required autocomplete="off" /></label>
+            <label>Contraseña<input type="password" id="e-clave" required minlength="8" autocomplete="off" /></label>
+          </div>
+          <p style="margin: 0; font-size: 15px">Es una prueba y no se guarda nada: no escribas tu contraseña de verdad.</p>
+        </fieldset>
+        <fieldset data-nueva class="pila" style="gap: 12px">
+          <label class="check"><input type="checkbox" id="e-datos" required /><span>Tengo 18 años o más y acepto la <a href="/prueba/politica-de-datos/" target="_blank" aria-label="política de datos (se abre en otra pestaña)" style="color: inherit">política de datos</a></span></label>
+          <label class="check"><input type="checkbox" id="e-correos" />Quiero que me avisen por correo de los eventos (opcional)</label>
+        </fieldset>
+        <div class="chips"><button type="submit" class="btn dark" data-seguir></button><button type="button" class="btn" data-volver>Volver</button></div>
+        <p data-olvide-p style="margin: 0"><button type="button" class="enlace" data-olvide>¿Olvidaste tu contraseña?</button></p>
+      </form>
+
+      <form data-pantalla="olvide" class="pila" hidden>
+        <h2 class="sec" tabindex="-1">Recupera tu cuenta</h2>
+        <p style="margin: 0; font-size: 18px">Escribe tu correo y te mandamos un enlace para crear otra contraseña.</p>
+        <label style="flex: none; max-width: 380px">Correo<input type="email" id="e-olvide" required autocomplete="off" /></label>
+        <div class="chips"><button type="submit" class="btn dark">Mandarme el enlace</button><button type="button" class="btn" data-volver-correo>Volver</button></div>
+        <p data-enviado role="status" style="margin: 0; min-height: 26px"></p>
+      </form>
+
+      <form data-pantalla="datos" class="pila" hidden>
+        <h2 class="sec" tabindex="-1">Cuéntanos de ti</h2>
+        <div class="campos">
+          <label>Tu nick<input id="e-nick" maxlength="16" required autocomplete="off" /></label>
+          <label>Edad<select id="e-anios" required><option value="">Elige</option>{['18 a 24', '25 a 34', '35 a 44', '45 o más'].map((x) => <option>{x}</option>)}</select></label>
+          <label>País<select id="e-pais" required><option value="">Elige tu país</option><option value="CO">Colombia</option><optgroup label="Todos los países">{paisesLista.filter(([c]) => c !== 'CO').map(([c, n]) => <option value={c}>{n}</option>)}</optgroup></select></label>
+          <label>Ciudad<select id="e-ciudad" required disabled><option value="">Primero elige el país</option></select></label>
+        </div>
+        <fieldset><legend>¿Dónde juegas? <span class="opcional">(opcional)</span></legend>
+          <div class="chips">{['PC', 'PlayStation', 'Xbox', 'Nintendo', 'Celular', 'Mesa y rol'].map((x) => <label class="ficha-op"><input type="checkbox" name="donde" value={x} />{x}</label>)}</div></fieldset>
+        <label style="flex: none"><span>¿Qué juegas? <span class="opcional">(opcional)</span></span><input id="e-juegos" maxlength="80" autocomplete="off" placeholder="LoL, Stardew Valley…" /></label>
+        <div class="chips"><button type="submit" class="btn dark">Entrar a Comunidad</button><button type="button" class="btn" data-atras>Volver</button></div>
+        <p style="margin: 0; font-size: 14px">Listado de ciudades: <a href="https://www.geonames.org/" style="color: inherit">GeoNames</a></p>
+      </form>
+    </div>
+    <div style="flex: 2 1 320px; min-width: 0">
+      <Abanico tam="puerta" cartas={abanico.map((a) => ({ nick: a.usuario ?? a.nombre, clase: 'Bruja Maestra', hace: a.rol, lugar: 'Aquelarre', foto: a.foto }))} />
+    </div>
+  </section>
+
+  <div data-para="polilla bruja maestra" hidden>
+  <section data-vista="comunidad" class="wrap" style="padding-top: 48px; padding-bottom: 72px">
+    <h1 class="titulo" data-saludo tabindex="-1" style="font-size: clamp(36px, 5.4vw, 72px)"></h1>
+    <p data-bajada class="grande" style="margin: 14px 0 32px; max-width: 60ch"></p>
+    <div class="tablero">
+      <div class="bloque b-revisar" data-para="maestra" hidden>
+        <h2><button type="button" data-ir="revisar">Por revisar</button></h2><p>Puestos que esperan respuesta: <strong data-pendientes>2</strong></p>
+      </div>
+      <div class="b-carta mia">
+        <Carta id="tablero-carta" nick="Tu nick" clase="¿Qué bruja eres?" hace="Responde y se va armando." lugar="Tu país" />
+        <p data-estado></p>
+        <div class="chips" style="justify-content: center">
+          <button type="button" class="btn dark" data-ir="test" data-boton-test>Hacer el test</button>
+          <button type="button" class="btn" data-ir="perfil">Mi perfil</button>
+        </div>
+        <button type="button" class="enlace" data-como data-para="polilla">¿Cómo la enciendo?</button>
+      </div>
+      <div class="bloque b-mercadillo">
+        <div><h2><button type="button" data-ir="mercadillo">El mercadillo</button></h2>
+          <p>Creadoras, cosplayers y tiendas de la comunidad.</p>
+          <p class="solo" data-para="polilla">Los puestos los abren las brujas</p></div>
+        <div aria-hidden="true"><Abanico tam="mini" cartas={mazo.slice(0, 6).map((c) => ({ nick: c.nick, clase: c.clase, foto: c.foto }))} /></div>
+      </div>
+      <div class="bloque b-votar">
+        <h2><button type="button" data-ir="votar">Votación del mes</button></h2>
+        <p data-mi-voto>¿Qué jugamos?</p>
+        <ul>{opciones.map((o) => <li>{o}</li>)}</ul>
+        <p class="solo" data-para="polilla">Votan las brujas</p>
+      </div>
+      <div class="bloque b-mes">
+        <h2><button type="button" data-ir="mes">Bruja del mes</button></h2>
+        <p class="nombre">{delMes?.nick ?? '[NICK]'}</p>
+        <Gato />
+      </div>
+      <div class="bloque b-sellos">
+        <h2><button type="button" data-ir="sellos">Tus sellos</button></h2>
+        <p data-para="polilla">Todavía ninguno. Se ganan yendo.</p><p data-para="bruja maestra" hidden>{`Tienes 2 de ${eventos.length} (ejemplo).`}</p>
+        <div class="puntos" aria-hidden="true">{eventos.map((_, i) => <span class={i < 2 ? 'ganado' : undefined}><Gato /></span>)}</div>
+      </div>
+      <div class="bloque b-paises">
+        <h2><button type="button" data-ir="paises">Brujas por país</button></h2>
+        <ul>{(paises.length > 0 ? paises.slice(0, 3) : [['Colombia', '[N]'], ['[PAÍS]', '[N]']]).map(([p, n]) => <li><strong>{n}</strong> {p}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="revisar" data-vista="revisar" class="wrap" hidden aria-labelledby="h-revisar" style="padding-top: 48px; padding-bottom: 72px">
+    <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
+    <h2 id="h-revisar" class="sec" tabindex="-1" style="margin-bottom: 12px">Por revisar</h2>
+    <p style="margin: 0 0 24px; font-size: 18px">Esto solo lo ven las Brujas Maestras.</p>
+    <ul class="revisar">
+      {['[TIENDA] pide un puesto', '[NICK] pide un puesto de cosplay'].map((t) => (
+        <li><span>{t}</span><span class="chips"><button type="button" class="btn dark" data-decide="Aprobado">Aprobar</button><button type="button" class="btn" data-decide="Devuelto">Devolver</button></span></li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="carta" data-vista="test" class="oscura wrap" hidden aria-labelledby="h-carta" style="padding-top: 48px; padding-bottom: 72px">
+    <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
+    <div class="row" style="gap: 48px; align-items: center">
+      <div style="flex: 3 1 420px">
+        <h2 id="h-carta" class="sec" tabindex="-1" style="margin-bottom: 12px">¿Qué bruja gamer eres?</h2>
+        <p style="margin: 0 0 24px; font-size: 18px">Cinco preguntas y sale tu carta.</p>
+        <div data-test>
+          <p class="meta" data-paso aria-live="polite"></p>
+          <h3 data-pregunta tabindex="-1"></h3>
+          <div class="respuestas" data-respuestas></div>
+        </div>
+        <div data-final hidden>
+          <h3 data-tipo tabindex="-1"></h3>
+          <p data-desc style="margin: 0 0 20px; font-size: 18px; line-height: 1.6; max-width: 48ch"></p>
+          <div class="chips"><button type="button" class="btn ghost" data-otra>Hacerlo otra vez</button><button type="button" class="btn" data-ir="perfil">Personalizar mi carta</button></div>
+          <p style="margin: 16px 0 0; font-size: 15px">Por ahora es una prueba: no se guarda nada.</p>
+        </div>
+      </div>
+      <div class="mia" style="flex: 2 1 280px">
+        <Carta id="mi-carta" nick="Tu nick" clase="¿Qué bruja eres?" hace="Responde y se va armando." lugar="Tu ciudad" />
+        <p data-estado aria-live="polite"></p>
+        <button type="button" class="btn ghost" data-como data-para="polilla" hidden>¿Cómo la enciendo?</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="mercadillo" data-vista="mercadillo" class="wrap" hidden aria-labelledby="h-mazo" style="padding-top: 48px; padding-bottom: 72px">
+    <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
+    <h2 id="h-mazo" class="sec" tabindex="-1" style="margin-bottom: 12px">El mercadillo</h2>
+    <p style="margin: 0 0 24px; font-size: 18px; max-width: 56ch">Creadoras, cosplayers y tiendas de la comunidad, cada una con su puesto. <span data-para="bruja maestra" hidden>Abre una carta y mira qué tiene.</span><span data-para="polilla">Los puestos los abren las brujas.</span></p>
+    <div class="chips" style="align-items: center; gap: 12px; margin-bottom: 28px">
+      <div class="chips" role="group" aria-label="Filtrar puestos" data-clases>
+        <button type="button" class="btn" data-f="*" aria-pressed="true">Todas</button>
+        <button type="button" class="btn" data-f="Creadora" aria-pressed="false">Creadoras</button>
+        <button type="button" class="btn" data-f="Cosplayer" aria-pressed="false">Cosplayers</button>
+        <button type="button" class="btn" data-f="Tienda" aria-pressed="false">Tiendas</button>
+      </div>
+      <input id="buscar" type="search" aria-label="Buscar en el mercadillo" placeholder="Buscar: stickers, props, Cali…" style="flex: 1 1 240px; max-width: 340px; border-radius: 999px" />
+    </div>
+    <div class="mazo">
+      {mazo.map((c, i) => (
+        <div class="lift puesto" data-clase={c.clase} data-busca={[c.nick, c.clase, c.hace, lugar(c), ...(c.productos ?? []).map((x) => x.nombre)].join(' ')}>
+          <Carta nick={c.nick} clase={c.clase} hace={c.hace} lugar={lugar(c)} foto={c.foto} />
+          <button type="button" class="abrir" data-abrir={`puesto-${i}`} aria-label={`Abrir el puesto de ${c.nick}, ${c.clase}`}></button>
+        </div>
+      ))}
+    </div>
+    <p data-vacio hidden style="margin: 0; font-size: 18px">Nadie vende eso todavía. ¿Y si eres tú?</p>
+    <p style="margin: 32px 0 0"><button type="button" class="btn dark" data-puesto>Quiero mi puesto</button></p>
+
+    {mazo.map((c, i) => (
+      <dialog id={`puesto-${i}`} aria-label={`Puesto de ${c.nick}`} data-nick={c.nick}>
+        <button type="button" class="icon cerrar" data-cerrar aria-label="Cerrar">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+        </button>
+        <div class="row" style="gap: 32px">
+          <div class="ficha"><Carta nick={c.nick} clase={c.clase} hace={c.hace} lugar={lugar(c)} foto={c.foto} /></div>
+          <div style="flex: 1 1 340px">
+            <h3 style="margin-bottom: 14px">{c.clase === 'Tienda' ? 'Lo que vende' : 'Lo que hace'}</h3>
+            <ul class="productos">
+              {(c.productos ?? []).map((x) => (
+                <li>
+                  {x.foto ? <img src={x.foto} alt="" loading="lazy" /> : <span class="ph">FOTO</span>}
+                  <strong>{x.nombre}</strong><span>{x.precio}</span>
+                  <button type="button" class="btn" aria-pressed="false" data-quiero={x.nombre} aria-label={`Lo quiero: ${x.nombre}`}>Lo quiero</button>
+                </li>
+              ))}
+            </ul>
+            <div class="chips" style="margin-top: 20px">
+              <button type="button" class="btn dark" data-copiar>Copiar mensaje para escribirle</button>
+              {c.enlace && <a class="btn" href={c.enlace}>Ir a su red</a>}
+            </div>
+            <p data-mensaje aria-live="polite" style="min-height: 26px; margin: 14px 0 0"></p>
+          </div>
+        </div>
+      </dialog>
+    ))}
+  </section>
+
+  <section data-vista="votar" class="wrap" hidden style="padding-top: 48px; padding-bottom: 72px">
+    <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
+    <div>
+      <h2 id="votar" class="sec" tabindex="-1" style="margin-bottom: 12px">Tú decides el próximo plan</h2>
+      <p style="margin: 0 0 20px; font-size: 18px">Cada mes votamos qué se juega o de qué va el evento.<span data-para="polilla"> Votan las brujas.</span></p>
+      <div class="respuestas" data-votos>{opciones.map((o) => <button type="button" aria-pressed="false">{o}</button>)}</div>
+      <p data-voto aria-live="polite" style="min-height: 26px; margin: 14px 0 0"></p>
+    </div>
+  </section>
+
+  <section data-vista="mes" class="wrap" hidden style="padding-top: 48px; padding-bottom: 72px">
+    <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
+    <div>
+      <h2 class="sec" tabindex="-1" style="margin-bottom: 20px">Bruja del mes</h2>
+      <Carta nick={delMes?.nick ?? '[NICK]'} clase={delMes?.clase ?? 'Bruja del mes'} hace={delMes?.hace ?? '[Por qué la eligió la comunidad]'} lugar={delMes ? lugar(delMes) : '[MES]'} foto={delMes?.foto} />
+    </div>
+  </section>
+
+  <section data-vista="sellos" class="wrap" hidden aria-labelledby="h-sellos" style="padding-top: 48px; padding-bottom: 72px">
+    <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
+    <h2 id="h-sellos" class="sec" tabindex="-1" style="margin-bottom: 12px">Un sello por cada vez que estuviste</h2>
+    <p style="margin: 0 0 28px; font-size: 18px; max-width: 56ch">Cada evento y cada torneo deja un sello en tu carta. Estos son los que ya existen.</p>
+    <ul class="sellos">{eventos.map((e) => <li><span>{e.data.nombre}</span></li>)}</ul>
+  </section>
+
+  <section data-vista="paises" class="wrap" hidden aria-labelledby="h-paises" style="padding-top: 48px; padding-bottom: 72px">
+    <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
+    <h2 id="h-paises" class="sec" tabindex="-1" style="margin-bottom: 24px">Brujas de todas partes</h2>
+    <div class="paises">
+      {(paises.length > 0 ? paises : [['Colombia', '[N]'], ['[PAÍS]', '[N]'], ['[PAÍS]', '[N]']]).map(([p, n]) => <p><strong>{n}</strong>{p}</p>)}
+    </div>
+  </section>
+
+  <section id="perfil" data-vista="perfil" class="wrap" hidden aria-labelledby="h-perfil" style="padding-top: 48px; padding-bottom: 72px">
+    <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
+    <h2 id="h-perfil" class="sec" tabindex="-1" style="margin: 8px 0 32px">Mi perfil</h2>
+    <div class="row" style="gap: 48px; align-items: flex-start">
+      <div class="mia lado">
+        <Carta id="perfil-carta" nick="Tu nick" clase="¿Qué bruja eres?" hace="Responde y se va armando." lugar="Tu país" />
+        <button type="button" class="btn" data-publico>Ver cómo me ven</button>
+      </div>
+      <form data-perfil class="pila" style="flex: 3 1 420px; gap: 36px">
+        <fieldset class="pila" style="gap: 16px"><legend class="tit">Tu carta</legend>
+          <div class="campos">
+            <label>Nick<input id="p-nick" maxlength="16" required autocomplete="off" /></label>
+            <label>Tu frase<input id="p-frase" maxlength="60" autocomplete="off" placeholder="Una más y ya. Mentira." /></label>
+          </div>
+          <div><p class="sub" id="l-imagen">Imagen</p><div class="chips" role="radiogroup" aria-labelledby="l-imagen">
+            <label class="ficha-op"><input type="radio" name="imagen" value="gato" checked />El gato</label>
+            <label class="ficha-op"><input type="radio" name="imagen" value="discord" />Mi foto de Discord</label>
+          </div></div>
+          <label class="check"><input type="checkbox" id="p-ciudad" checked />Mostrar mi ciudad (si no, sale solo el país)</label>
+          <p style="margin: 0"><button type="button" class="enlace" data-ir="test">Hacer el test de bruja gamer</button></p>
+        </fieldset>
+
+        <div class="candado" data-para="polilla" hidden>
+          <p>El color, los juegos, las redes y el puesto se abren cuando seas bruja.</p>
+          <button type="button" class="btn dark" data-como>Quiero ser bruja</button>
+        </div>
+
+        <fieldset data-de-bruja class="pila" style="gap: 36px">
+          <div data-para="polilla bruja"><p class="tit" id="l-color">Color</p><div class="chips" role="radiogroup" aria-labelledby="l-color">
+            {[['', 'Lila', '#DAA3FF'], ['morada', 'Morada', '#693D97'], ['mist', 'Niebla', '#C5D2D2'], ['luna', 'Luna', '#FFFFFF']].map(([v, t, c], i) => <label class="ficha-op"><input type="radio" name="color" value={v} checked={i === 0} /><span class="muestra" style={`background: ${c}`}></span>{t}</label>)}
+          </div></div>
+          <p data-para="maestra" hidden style="margin: 0">Tu carta es la negra: solo la llevan las Brujas Maestras.</p>
+          <div><p class="tit">Tus juegos</p>
+            <div class="campos">{[1, 2, 3].map((n) => <label>{`Favorito ${n}`}<input data-juego maxlength="28" autocomplete="off" /></label>)}</div>
+            <label class="check" style="margin-top: 16px"><input type="checkbox" id="p-busco" />Busco con quién jugar</label>
+          </div>
+          <div><p class="tit">Tus redes</p>
+            <div class="campos">{['Twitch', 'TikTok', 'Instagram'].map((x) => <label>{x}<input data-red={x} maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@tunick" /></label>)}</div>
+          </div>
+          <div><p class="tit">Tu puesto en el mercadillo</p>
+            <p style="margin: 0 0 14px">Todavía no tienes uno.</p><button type="button" class="btn" data-puesto>Quiero mi puesto</button>
+          </div>
+        </fieldset>
+
+        <div><p class="tit">Tus sellos</p>
+          <p style="margin: 0 0 18px">Se ganan yendo. <span data-para="polilla">Todavía no tienes ninguno.</span><span data-para="bruja maestra" hidden>Estos dos son de ejemplo.</span></p>
+          <ul class="sellos chicos">{eventos.map((e, i) => <li data-sello={i < 2 ? 'si' : 'no'}><span>{e.data.nombre}</span></li>)}</ul>
+        </div>
+
+        <div class="chips" style="align-items: center"><button type="submit" class="btn dark">Guardar</button><span data-guardado role="status"></span></div>
+      </form>
+    </div>
+  </section>
+  </div>
+
+  <dialog id="cerrado" aria-labelledby="h-cerrado" style="max-width: 560px">
+    <button type="button" class="icon cerrar" data-cerrar aria-label="Cerrar">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+    </button>
+    <h3 id="h-cerrado" style="padding-right: 56px">Esto es cosa de brujas</h3>
+    <div data-para="polilla" hidden>
+      <p>Conecta tu Discord y miramos si ya tienes el rol de bruja en el servidor del aquelarre.</p>
+      <p>Siendo bruja abres los puestos, pides el tuyo y votas el próximo plan.</p>
+      <button type="button" class="btn dark" data-conectar>Conectar mi Discord</button>
+    </div>
+    <div data-para="bruja maestra" hidden>
+        <p>Mándanos un correo con lo que haces o vendes y, si puedes, adjunta tres fotos con precio.</p>
+        <a class="btn dark" href={escribir('Quiero un puesto en el mercadillo', 'Hola, Aquelarre.\n\nMi nick o tienda:\nSoy creadora, cosplayer o tienda:\nQué hago o vendo:\nCiudad y país:\nMi red:\n\nAdjunto tres fotos con precio.\n')}>Escribir el correo</a>
+      </div>
+  </dialog>
+
+  <dialog id="revision" aria-labelledby="h-revision" style="max-width: 560px">
+    <button type="button" class="icon cerrar" data-cerrar aria-label="Cerrar">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+    </button>
+    <h3 id="h-revision" tabindex="-1" style="padding-right: 56px"></h3>
+    <div data-caso="elige">
+      <p>Aquí Discord pediría permiso. Como es una prueba, elige qué encontraría la web:</p>
+      <div class="respuestas"><button type="button" data-ver="fuera">No está en el servidor</button><button type="button" data-ver="sinrol">Está, pero sin el rol</button><button type="button" data-ver="conrol">Está y tiene el rol</button></div>
+    </div>
+    <div data-caso="fuera" hidden><p>Únete al servidor, pide que te verifiquen y vuelve. Tu carta te espera aquí.</p><a class="btn dark" href={DISCORD} target="_blank" rel="noopener">Unirme al Discord</a></div>
+    <div data-caso="sinrol" hidden><p>Ya estás en el servidor. Falta que una de nosotras te verifique: [CÓMO SE PIDE].</p><button type="button" class="btn dark" data-conectar>Revisar otra vez</button></div>
+  </dialog>
+
+  <dialog id="publico" aria-labelledby="h-publico" style="max-width: 760px">
+    <button type="button" class="icon cerrar" data-cerrar aria-label="Cerrar">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+    </button>
+    <h3 id="h-publico" style="padding-right: 56px">Así te ven las demás</h3>
+    <div class="row" style="gap: 32px; align-items: flex-start">
+      <div class="mia ficha"><Carta id="publica-carta" nick="Tu nick" clase="¿Qué bruja eres?" hace="Responde y se va armando." lugar="Tu país" /></div>
+      <div class="pila" style="flex: 1 1 280px">
+        <p data-v-busco class="busca" hidden>Busca con quién jugar</p>
+        <div data-v-juegos hidden><p class="tit">Juega</p><ul class="lista"></ul></div>
+        <div data-v-redes hidden><p class="tit">Sus redes</p><div class="chips"></div></div>
+        <div data-v-sellos hidden><p class="tit">Sus sellos</p><ul class="sellos chicos">{eventos.slice(0, 2).map((e) => <li><span>{e.data.nombre}</span></li>)}</ul></div>
+        <p data-v-nada hidden style="margin: 0">Por ahora solo se ve tu carta.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="ver-como" role="group" aria-label="Prueba: ver la página como">
+    <span>Ver como</span>
+    {[['visitante', 'Visitante'], ['polilla', 'Polilla'], ['bruja', 'Bruja'], ['maestra', 'Bruja Maestra']].map(([v, t]) => <button type="button" data-nivel={v} aria-pressed={v === 'visitante' ? 'true' : 'false'}>{t}</button>)}
+  </div>
+</Prueba>
+
+<style>
+  h3 { margin: 0 0 18px; font-family: var(--f-texto); font-size: 26px; line-height: 1.25; }
+  h3:focus { outline: none; }
+  .pila { display: flex; flex-direction: column; gap: 22px; }
+  .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px 14px; }
+  .campos label { min-width: 0; }
+  .pila[hidden], fieldset[hidden] { display: none; }
+  .grande { margin: 0; font-size: 21px; line-height: 1.55; max-width: 44ch; }
+  .titulo:focus, .sec:focus { outline: none; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
+  .opcional { font-weight: 400; color: var(--muted); }
+  .caminos { display: grid; gap: 12px; max-width: 380px; }
+  .caminos .btn { justify-content: flex-start; gap: 14px; min-height: 54px; font-size: 17px; }
+  .caminos svg { flex: none; }
+  .enlace { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 16px var(--f-texto); text-decoration: underline; cursor: pointer; }
+  .check { flex: none; flex-direction: row; align-items: center; gap: 12px; min-height: 32px; font-weight: 500; }
+  .check input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--purple); }
+  .ficha-op { flex: none; position: relative; min-height: 46px; justify-content: center; padding: 0 18px; border: 1.5px solid var(--linea); border-radius: 999px; cursor: pointer; }
+  .ficha-op input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .ficha-op:has(:checked) { background: var(--btn); color: var(--btn-txt); }
+  .ficha-op:has(:focus-visible) { outline: 3px solid var(--purple); outline-offset: 2px; }
+  .tablero { display: grid; grid-template-columns: minmax(270px, 1fr) 1.1fr 1.1fr; grid-template-areas: 'rev rev rev' 'carta merc merc' 'carta voto mes' 'sellos sellos pais'; gap: 16px; }
+  .b-revisar { grid-area: rev; } .b-carta { grid-area: carta; padding: 8px 0; } .b-mercadillo { grid-area: merc; } .b-votar { grid-area: voto; } .b-mes { grid-area: mes; } .b-sellos { grid-area: sellos; } .b-paises { grid-area: pais; }
+  .bloque { position: relative; min-width: 0; min-height: 200px; padding: 22px 24px; border: 1.5px solid var(--linea); border-radius: 20px; background: var(--superficie); overflow: hidden; transition: transform .2s ease; }
+  .bloque[hidden] { display: none; }
+  .bloque:hover { transform: translateY(-3px); }
+  .bloque h2 { margin: 0 0 10px; font-family: var(--f-titulo); font-size: clamp(19px, 2.3vw, 28px); line-height: 1.08; text-transform: uppercase; }
+  .b-mercadillo h2, .b-votar h2 { color: var(--tinta); }
+  .b-mes h2 { color: #fff; }
+  .bloque h2 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+  /* Todo el bloque se puede tocar, pero para el teclado es un solo botón. */
+  .bloque h2 button::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 18px; }
+  .bloque h2 button:focus-visible { outline: none; }
+  .bloque:has(button:focus-visible) { outline: 3px solid var(--purple); outline-offset: 3px; }
+  .bloque p { margin: 0 0 10px; font-size: 17px; line-height: 1.45; }
+  .bloque ul { margin: 0 0 12px; padding: 0; list-style: none; font-size: 16px; line-height: 1.7; }
+  .bloque .solo { font-family: var(--f-pixel); font-size: 17px; margin: 0; }
+  .b-revisar { min-height: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; border-style: dashed; }
+  .b-revisar p, .b-revisar h2 { margin: 0; }
+  .b-mercadillo { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; min-height: 250px; background: var(--mist); color: var(--tinta); border-color: var(--mist); }
+  .b-votar { background: var(--lilac); color: var(--tinta); border-color: var(--lilac); }
+  .b-mes { background: var(--purple); color: #fff; border-color: var(--purple); }
+  .b-mes .nombre { font-weight: 700; font-size: 20px; }
+  .b-mes > :global(svg) { position: absolute; right: 14px; bottom: -14%; width: min(58%, 170px); height: auto; color: var(--lilac); }
+  .b-sellos, .b-paises { min-height: 170px; }
+  .puntos { display: flex; flex-wrap: wrap; gap: 12px; }
+  .puntos span { display: grid; place-items: center; width: 64px; height: 64px; border: 2px dashed var(--titulo); border-radius: 999px; color: var(--titulo); opacity: .35; }
+  .puntos .ganado { border-style: solid; }
+  .tablero:not(.sin-sellos) .ganado { opacity: 1; }
+  .puntos :global(svg) { width: 60%; height: auto; }
+  .b-paises strong { font-family: var(--f-titulo); font-size: 22px; color: var(--titulo); }
+  @media (max-width: 900px) {
+    .tablero { grid-template-columns: 1fr 1fr; grid-template-areas: 'rev rev' 'carta carta' 'merc merc' 'voto mes' 'sellos pais'; gap: 12px; }
+    .bloque { padding: 18px 16px; }
+  }
+  @media (max-width: 520px) {
+    .b-mercadillo { grid-template-columns: 1fr; padding-bottom: 28px; }
+    .bloque p, .bloque ul { font-size: 15px; }
+    .puntos { gap: 8px; } .puntos span { width: 50px; height: 50px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bloque { transition: none; } .bloque:hover { transform: none; } }
+  [data-vista][hidden], [data-v-busco][hidden] { display: none; }
+  .lado { flex: 1 1 260px; position: sticky; top: 24px; }
+  .tit { margin: 0 0 14px; font-weight: 700; font-size: 22px; line-height: 1.25; }
+  .sub { margin: 0 0 8px; font-weight: 600; }
+  .candado { padding: 18px 20px; border: 1.5px dashed var(--linea); border-radius: 14px; }
+  .candado p { margin: 0 0 14px; font-size: 18px; }
+  [data-de-bruja]:disabled { opacity: .5; }
+  [data-de-bruja]:disabled .ficha-op, [data-de-bruja]:disabled .ficha-op input { cursor: not-allowed; }
+  .muestra { width: 18px; height: 18px; border: 1.5px solid var(--tinta); border-radius: 999px; }
+  .ficha-op:has(.muestra) { flex-direction: row; align-items: center; gap: 10px; }
+  .busca { align-self: flex-start; margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--btn); color: var(--btn-txt); font-weight: 600; }
+  .lista { margin: 0; padding-left: 20px; font-size: 18px; }
+  .mia :global(.con-foto .arte)::after { content: '[FOTO DE DISCORD]'; align-self: center; font-size: 14px; font-weight: 600; }
+  .mia :global(.con-foto .arte svg) { display: none; }
+  [data-para][hidden] { display: none; }
+  .revisar { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .revisar li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 10px 16px; border: 1.5px solid var(--linea); border-radius: 14px; font-size: 18px; }
+  #cerrado p, #revision p { margin: 0 0 18px; font-size: 18px; line-height: 1.55; }
+  .mia { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .mia p { margin: 0; max-width: 270px; font-size: 16px; font-weight: 600; text-align: center; }
+  .mia :global(.carta) { transition: background-color .5s, color .5s; }
+  .mia :global(.arte) { transition: background-color .5s; }
+  .mia :global(.apagada) { --f: #BDB9C2; --t: var(--tinta); --a: #A5A0AC; }
+  .mia :global(.apagada .arte svg) { opacity: .35; }
+  .mia :global(.maestra) { --f: var(--tinta); --t: var(--lilac); --a: var(--purple); }
+  @media (prefers-reduced-motion: no-preference) {
+    .mia :global(.enciende) { animation: enciende 1.1s ease-out; }
+    @keyframes enciende { 0% { box-shadow: 0 0 0 0 var(--lilac); transform: scale(.96); } 45% { box-shadow: 0 0 70px 18px var(--lilac); transform: scale(1.04); } 100% { box-shadow: 0 0 0 0 transparent; transform: none; } }
+  }
+  .ver-como { position: sticky; bottom: 12px; z-index: 5; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 6px 8px; border: 1.5px solid #111; border-radius: 16px; background: #FFF4C2; color: #111; font-size: 14px; }
+  .ver-como span { padding: 0 6px; font-weight: 600; }
+  .ver-como button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: #111; font: 600 14px var(--f-texto); cursor: pointer; }
+  .ver-como button[aria-pressed='true'] { background: #111; color: #FFF4C2; }
+  .respuestas { display: grid; gap: 10px; max-width: 560px; }
+  .respuestas :global(button) { min-height: 52px; padding: 10px 18px; border: 1.5px solid var(--linea); border-radius: 14px; background: transparent; color: var(--ink); font: 500 17px/1.35 var(--f-texto); text-align: left; cursor: pointer; }
+  .respuestas :global(button:hover), .respuestas :global(button[aria-pressed='true']) { background: var(--btn); color: var(--btn-txt); }
+  label { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+  select { width: 100%; }
+  select:disabled { opacity: .6; }
+  select option, select optgroup { background: var(--bg); color: var(--ink); }
+  input, select { min-height: 46px; padding: 0 14px; border: 1.5px solid var(--linea); border-radius: 10px; background: transparent; color: inherit; font: 400 16px var(--f-texto); }
+  .mazo { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 24px; }
+  .puesto { position: relative; max-width: 270px; }
+  .puesto[hidden] { display: none; }
+  @media (max-width: 560px) { .puesto { width: 100%; margin-inline: auto; } }
+  .abrir { position: absolute; inset: 0; border: 0; border-radius: 18px; background: transparent; cursor: pointer; }
+  dialog { width: min(920px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 32px; border: 2px solid var(--linea); border-radius: 22px; background: var(--bg); color: var(--ink); overflow-y: auto; }
+  dialog::backdrop { background: rgb(24 24 24 / .72); }
+  .cerrar { position: absolute; top: 14px; right: 14px; }
+  .ficha { flex: 0 1 250px; margin: 0 auto; }
+  .productos { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .productos li { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; padding: 10px; border: 1.5px solid var(--linea); border-radius: 14px; background: var(--superficie); }
+  .productos img, .productos .ph { grid-row: span 2; width: 76px; height: 76px; border-radius: 8px; object-fit: cover; padding: 0; }
+  .productos strong { align-self: end; line-height: 1.25; }
+  .productos li > span:not(.ph) { grid-column: 2; align-self: start; color: var(--muted); }
+  .productos .btn { grid-column: 3; grid-row: 1 / span 2; padding: 0 16px; }
+  @media (max-width: 520px) { dialog { padding: 64px 16px 20px; } .ficha { flex-basis: 210px; } .productos .btn { grid-column: 1 / -1; grid-row: auto; margin-top: 8px; } }
+  .sellos { display: flex; flex-wrap: wrap; gap: 22px; margin: 0; padding: 0; list-style: none; }
+  .sellos li { width: 172px; height: 172px; display: flex; align-items: center; justify-content: center; padding: 20px; border: 3px solid var(--titulo); outline: 1.5px dashed var(--titulo); outline-offset: -11px; border-radius: 999px; color: var(--titulo); text-align: center; font-family: var(--f-titulo); font-size: 15px; line-height: 1.15; text-transform: uppercase; transform: rotate(-6deg); }
+  .sellos li:nth-child(even) { transform: rotate(5deg); }
+  .chicos { gap: 14px; }
+  .chicos li { width: 124px; height: 124px; padding: 16px; border-width: 2px; outline-offset: -9px; font-size: 11px; }
+  [data-sello='no'], .sin-sellos [data-sello] { opacity: .35; }
+  .paises { display: flex; flex-wrap: wrap; gap: 20px 56px; }
+  .paises p { display: flex; align-items: baseline; gap: 12px; margin: 0; font-size: 20px; }
+  .paises strong { font-family: var(--f-titulo); font-size: 48px; line-height: 1; color: var(--titulo); }
+  @media (max-width: 760px) { .lado { position: static; } }
+</style>
+
+<script>
+  // Test «¿Qué bruja gamer eres?»: cada respuesta suma a un tipo; en empate gana la última elegida.
+  type T = 'fuego' | 'luna' | 'caldero' | 'grimorio';
+  const tipos: Record<T, [string, string, string]> = {
+    fuego: ['del Fuego', 'Entraste a ganar y se nota. Te sabes los parches de memoria y dices «una más» desde hace tres horas.', 'Una más y ya. Mentira.'],
+    luna: ['de la Luna', 'Juegas de noche, con manta y sin afán. Tu granja está más ordenada que tu cuarto.', 'Granja impecable, cuarto no.'],
+    caldero: ['del Caldero', 'Eres la que arma el grupo, cura a todas y se acuerda de los cumpleaños. Sin ti no hay partida.', 'Arma el grupo y cura a todas.'],
+    grimorio: ['del Grimorio', 'Lees cada nota tirada en el suelo y tienes una teoría sobre el final. Probablemente es correcta.', 'Leyó todas las notas del suelo.'],
+  };
+  const preguntas: [string, [string, T][]][] = [
+    ['Tienes la noche libre. ¿Qué abres?', [['Una ranked, obvio', 'fuego'], ['Algo tranquilo con música bonita', 'luna'], ['Lo que estén jugando mis amigas', 'caldero'], ['Ese juego de 80 horas que dejé a la mitad', 'grimorio']]],
+    ['Se perdió la partida. ¿Qué haces?', [['Revancha, ya', 'fuego'], ['Cierro y me hago un tecito', 'luna'], ['Un chiste para que nadie se achante', 'caldero'], ['Reviso qué salió mal', 'grimorio']]],
+    ['¿Qué rol eliges?', [['La que hace el daño', 'fuego'], ['La que explora por su cuenta', 'luna'], ['Support, y con orgullo', 'caldero'], ['La que tenga mejor historia', 'grimorio']]],
+    ['Tu inventario está…', [['Solo con lo que sirve para pelear', 'fuego'], ['Lleno de florecitas y muebles', 'luna'], ['Vacío: lo regalé todo', 'caldero'], ['Con 99 pociones que nunca voy a usar', 'grimorio']]],
+    ['Llegas a un after del aquelarre. ¿Dónde te encontramos?', [['En el torneo', 'fuego'], ['En un rinconcito con buena charla', 'luna'], ['Presentando gente', 'caldero'], ['Explicando el lore de un cosplay', 'grimorio']]],
+  ];
+  const $ = <E extends HTMLElement>(s: string) => document.querySelector<E>(s)!;
+  // Mi carta sale en el tablero, el test, el perfil y la vista pública.
+  const mias = document.querySelectorAll<HTMLElement>('#tablero-carta, #mi-carta, #perfil-carta, #publica-carta');
+  const carta = (c: string, v: string) => mias.forEach((m) => {
+    const e = m.querySelector(`[data-c="${c}"]`)!;
+    e.textContent = v;
+    if (c === 'nick') e.classList.toggle('largo', v.length > 11);
+  });
+  let elegidas: T[] = [];
+
+  type Nivel = 'visitante' | 'polilla' | 'bruja' | 'maestra';
+  let nivel: Nivel = 'visitante';
+  const esBruja = () => nivel === 'bruja' || nivel === 'maestra';
+  const cerrado = $<HTMLDialogElement>('#cerrado');
+  const saludos: Record<Nivel, [string, string]> = {
+    visitante: ['', ''],
+    polilla: ['Hola, polilla', 'Viste la luz y llegaste. Saca tu carta y conecta tu Discord para volverte bruja.'],
+    bruja: ['Hola, bruja', 'Tu puesto está calientito. Vota el próximo plan y date una vuelta por el mercadillo.'],
+    maestra: ['Hola, Bruja Maestra', 'El caldero te espera, y hay puestos por revisar.'],
+  };
+  const estados: Record<Nivel, string> = {
+    visitante: '',
+    polilla: 'Tu carta está apagada. Se enciende cuando seas bruja.',
+    bruja: 'Se encendió tu carta. Ya eres bruja del aquelarre.',
+    maestra: 'Carta de Bruja Maestra.',
+  };
+  let tipo = '';
+  const FRASE = 'Responde y se va armando.';
+  let fraseTest = FRASE;
+  let color = '';
+  let sitio = { ciudad: '', pais: 'Tu país' };
+  const nombrar = () => {
+    if (!tipo) return;
+    const nombre = `${esBruja() ? 'Bruja' : 'Polilla'} ${tipo}`;
+    $('[data-tipo]').textContent = nombre;
+    carta('clase', nombre);
+  };
+  const ponerNivel = (n: Nivel) => {
+    const antes = esBruja();
+    nivel = n;
+    document.querySelectorAll<HTMLElement>('[data-para]').forEach((e) => { e.hidden = !e.dataset.para!.split(' ').includes(n); });
+    document.querySelectorAll<HTMLElement>('[data-nivel]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.nivel === n)));
+    [$('[data-saludo]').textContent, $('[data-bajada]').textContent] = saludos[n];
+    if (n === 'visitante') pantalla('puerta', false);
+    document.querySelectorAll('[data-estado]').forEach((e) => { e.textContent = estados[n]; });
+    mias.forEach((m) => {
+      m.classList.toggle('apagada', !esBruja());
+      m.classList.toggle('maestra', n === 'maestra');
+      m.classList.toggle('enciende', !antes && esBruja());
+    });
+    // Se quita al terminar: si no, el brillo se repite cada vez que la carta vuelve a mostrarse.
+    setTimeout(() => mias.forEach((m) => m.classList.remove('enciende')), 1200);
+    $<HTMLFieldSetElement>('[data-de-bruja]').disabled = !esBruja();
+    document.querySelectorAll('#perfil, .tablero').forEach((e) => e.classList.toggle('sin-sellos', !esBruja()));
+    if (n === 'visitante' || (n !== 'maestra' && !$('#revisar').hidden)) vista('comunidad', false);
+    nombrar();
+  };
+  document.querySelectorAll<HTMLElement>('[data-nivel]').forEach((b) => b.addEventListener('click', () => ponerNivel(b.dataset.nivel as Nivel)));
+
+  // Entrada: puerta → camino (Discord, Google o correo) → casillas → un formulario corto → adentro. Nada se envía ni se guarda.
+  function pantalla(p: string, foco = true) {
+    document.querySelectorAll<HTMLElement>('[data-pantalla]').forEach((e) => { e.hidden = e.dataset.pantalla !== p; });
+    if (foco) $(`[data-pantalla="${p}"] [tabindex="-1"], [data-pantalla="${p}"] button`).focus();
+  }
+  const adentro = () => { ponerNivel('polilla'); scrollTo(0, 0); $('[data-saludo]').focus({ preventScroll: true }); };
+  const revision = $<HTMLDialogElement>('#revision');
+  const caso = (c: string) => {
+    revision.querySelectorAll<HTMLElement>('[data-caso]').forEach((e) => { e.hidden = e.dataset.caso !== c; });
+    $('#h-revision').textContent = { elige: 'Revisando tu Discord', fuera: 'Todavía no estás en el servidor', sinrol: 'Casi bruja' }[c]!;
+    if (!revision.open) revision.showModal();
+    $('#h-revision').focus();
+  };
+  document.querySelectorAll('[data-conectar]').forEach((b) => b.addEventListener('click', () => { cerrado.close(); caso('elige'); }));
+  document.querySelectorAll<HTMLElement>('[data-ver]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.ver !== 'conrol') return caso(b.dataset.ver!);
+    revision.close(); ponerNivel('bruja'); scrollTo(0, 0);
+  }));
+  const val = (id: string) => $<HTMLInputElement>(id).value.trim();
+  let camino = 'correo';
+  let nueva = true;
+  const seguir = () => { if (!nueva) { adentro(); if (camino === 'discord') caso('elige'); return; } pantalla('datos'); };
+  const abrirCuenta = (n: boolean) => {
+    nueva = n;
+    $('[data-titulo-cuenta]').textContent = n ? 'Crea tu cuenta' : 'Inicia sesión';
+    $('[data-cambiar]').textContent = n ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Créala';
+    pantalla('caminos');
+  };
+  document.querySelectorAll<HTMLElement>('[data-abrir-cuenta]').forEach((b) => b.addEventListener('click', () => abrirCuenta(b.dataset.abrirCuenta === 'nueva')));
+  $('[data-cambiar]').addEventListener('click', () => abrirCuenta(!nueva));
+  // Tres caminos. Al iniciar sesión, Discord y Google entran directo; al crear cuenta pasan por las dos casillas.
+  document.querySelectorAll<HTMLElement>('[data-camino]').forEach((b) => b.addEventListener('click', () => {
+    camino = b.dataset.camino!;
+    const conCorreo = camino === 'correo';
+    if (!nueva && !conCorreo) return seguir();
+    $('[data-titulo-camino]').textContent = nueva ? 'Antes de pasar' : 'Con tu correo';
+    $('[data-seguir]').textContent = !nueva ? 'Iniciar sesión' : conCorreo ? 'Crear mi cuenta' : `Seguir con ${camino === 'discord' ? 'Discord' : 'Google'}`;
+    const ver = (x: string, si: boolean) => { const c = $<HTMLFieldSetElement>(x); c.hidden = c.disabled = !si; };
+    ver('[data-correo]', conCorreo);
+    ver('[data-nueva]', nueva);
+    $('[data-olvide-p]').hidden = nueva;
+    pantalla('cuenta');
+  }));
+  $('[data-olvide]').addEventListener('click', () => { $<HTMLInputElement>('#e-olvide').value = val('#e-correo'); $('[data-enviado]').textContent = ''; pantalla('olvide'); });
+  $('[data-volver-correo]').addEventListener('click', () => pantalla('cuenta'));
+  // El mensaje no confirma si el correo existe, para no revelar quién tiene cuenta.
+  $('[data-pantalla="olvide"]').addEventListener('submit', (e) => { e.preventDefault(); $('[data-enviado]').textContent = 'Si ese correo tiene cuenta, te llega un enlace. Revisa también el spam. (Es una prueba: no se envió nada.)'; });
+  $('[data-volver]').addEventListener('click', () => pantalla('caminos'));
+  $('[data-pantalla="cuenta"]').addEventListener('submit', (e) => { e.preventDefault(); $<HTMLInputElement>('#e-clave').value = ''; seguir(); });
+  $('[data-atras]').addEventListener('click', () => pantalla('cuenta'));
+  // País → ciudades: primero las más grandes y luego todas en orden alfabético.
+  $<HTMLSelectElement>('#e-pais').addEventListener('change', async (e) => {
+    const pais = (e.target as HTMLSelectElement).value;
+    const sel = $<HTMLSelectElement>('#e-ciudad');
+    sel.disabled = true;
+    sel.replaceChildren(new Option(pais ? 'Cargando…' : 'Primero elige el país', ''));
+    if (!pais) return;
+    let lista: string[] = [];
+    try { lista = await (await fetch(`/data/ciudades/${pais}.json`)).json(); } catch { /* queda la opción de «no está en la lista» */ }
+    if ($<HTMLSelectElement>('#e-pais').value !== pais) return;
+    const grupo = (label: string, xs: string[]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...xs.map((x) => new Option(x, x))); return g; };
+    const orden = (xs: string[]) => [...xs].sort((a, b) => a.localeCompare(b, 'es'));
+    sel.replaceChildren(new Option('Elige tu ciudad', ''), ...(lista.length > 20 ? [grupo('Las más grandes', lista.slice(0, 8)), grupo('Todas', orden(lista.slice(8)))] : orden(lista).map((x) => new Option(x, x))), new Option('No está en la lista', 'otra'));
+    sel.disabled = false;
+  });
+  $('[data-pantalla="datos"]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const pais = $<HTMLSelectElement>('#e-pais').selectedOptions[0].textContent!;
+    const ciudad = $<HTMLSelectElement>('#e-ciudad').value;
+    $<HTMLInputElement>('#p-nick').value = val('#e-nick');
+    carta('nick', val('#e-nick'));
+    sitio = { ciudad: ciudad === 'otra' ? '' : ciudad, pais };
+    ponerLugar();
+    adentro();
+    if (camino === 'discord') caso('elige');
+  });
+
+  document.querySelectorAll('[data-como], [data-puesto]').forEach((b) => b.addEventListener('click', () => {
+    $('#h-cerrado').textContent = esBruja() ? 'Pide tu puesto' : 'Esto es cosa de brujas';
+    cerrado.showModal();
+  }));
+  const pedirBruja = () => { $('#h-cerrado').textContent = 'Esto es cosa de brujas'; cerrado.showModal(); };
+  document.querySelectorAll<HTMLElement>('[data-decide]').forEach((b) => b.addEventListener('click', () => {
+    b.parentElement!.textContent = `${b.dataset.decide} (prueba)`;
+    $('[data-pendientes]').textContent = String(document.querySelectorAll('[data-decide]').length / 2);
+  }));
+  ponerNivel('visitante');
+
+  const pintar = (foco = true) => {
+    const i = elegidas.length;
+    const fin = i === preguntas.length;
+    $('[data-test]').hidden = fin;
+    $('[data-final]').hidden = !fin;
+    if (fin) {
+      const total = (t: T) => elegidas.filter((x) => x === t).length;
+      const gana = [...elegidas].reverse().reduce((a, b) => (total(b) > total(a) ? b : a));
+      const [nombre, desc, corta] = tipos[gana];
+      $('[data-desc]').textContent = desc;
+      tipo = nombre; nombrar(); if (!val('#p-frase')) carta('hace', corta); fraseTest = corta;
+      $('[data-boton-test]').textContent = 'Repetir el test';
+      $('[data-tipo]').focus();
+      return;
+    }
+    $('[data-paso]').textContent = `Pregunta ${i + 1} de ${preguntas.length}`;
+    $('[data-pregunta]').textContent = preguntas[i][0];
+    $('[data-respuestas]').replaceChildren(...preguntas[i][1].map(([texto, t]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = texto;
+      b.addEventListener('click', () => { elegidas.push(t); pintar(); });
+      return b;
+    }));
+    if (foco) $('[data-pregunta]').focus();
+  };
+  pintar(false);
+  $('[data-otra]').addEventListener('click', () => { elegidas = []; tipo = ''; carta('clase', '¿Qué bruja eres?'); fraseTest = FRASE; if (!val('#p-frase')) carta('hace', FRASE); pintar(); });
+  // Mi perfil: cada cambio se ve al momento en la carta. Nada se guarda todavía.
+  function vista(v: string, foco = true) {
+    document.querySelectorAll<HTMLElement>('[data-vista]').forEach((e) => { e.hidden = e.dataset.vista !== v; });
+    if (!foco) return;
+    scrollTo(0, 0);
+$(`[data-vista="${v}"] [tabindex="-1"]`).focus({ preventScroll: true });
+  }
+  function ponerLugar() {
+    carta('lugar', [$<HTMLInputElement>('#p-ciudad').checked && sitio.ciudad, sitio.pais].filter(Boolean).join(', '));
+  }
+  document.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => b.addEventListener('click', () => vista(b.dataset.ir!)));
+  const perfil = $<HTMLFormElement>('[data-perfil]');
+  const marcado = (n: string) => perfil.querySelector<HTMLInputElement>(`[name="${n}"]:checked`)!.value;
+  perfil.addEventListener('input', () => {
+    $('[data-guardado]').textContent = '';
+    carta('nick', val('#p-nick') || 'Tu nick');
+    carta('hace', val('#p-frase') || fraseTest);
+    ponerLugar();
+    if (color) mias.forEach((m) => m.classList.remove(color));
+    color = marcado('color');
+    if (color) mias.forEach((m) => m.classList.add(color));
+    mias.forEach((m) => m.classList.toggle('con-foto', marcado('imagen') === 'discord'));
+  });
+  perfil.addEventListener('submit', (e) => { e.preventDefault(); $('[data-guardado]').textContent = 'Listo. (Es una prueba: al recargar se pierde.)'; });
+  const urls: Record<string, string> = { Twitch: 'https://www.twitch.tv/', TikTok: 'https://www.tiktok.com/@', Instagram: 'https://www.instagram.com/' };
+  $('[data-publico]').addEventListener('click', () => {
+    const ver = (x: string, si: boolean) => { $(x).hidden = !si; return si; };
+    const juegos = [...perfil.querySelectorAll<HTMLInputElement>('[data-juego]')].map((x) => x.value.trim()).filter(Boolean);
+    const redes = [...perfil.querySelectorAll<HTMLInputElement>('[data-red]')].map((x) => [x.dataset.red!, x.value.trim().replace(/^@/, '')]).filter(([, u]) => /^[\w.]+$/.test(u));
+    $('[data-v-juegos] ul').replaceChildren(...juegos.map((j) => { const li = document.createElement('li'); li.textContent = j; return li; }));
+    $('[data-v-redes] div').replaceChildren(...redes.map(([r, u]) => { const a = document.createElement('a'); a.className = 'btn'; a.href = urls[r] + u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r; return a; }));
+    const b = esBruja();
+    const algo = [ver('[data-v-busco]', b && $<HTMLInputElement>('#p-busco').checked), ver('[data-v-juegos]', b && juegos.length > 0), ver('[data-v-redes]', b && redes.length > 0), ver('[data-v-sellos]', b)].some(Boolean);
+    ver('[data-v-nada]', !algo);
+    $<HTMLDialogElement>('#publico').showModal();
+  });
+
+  const votos = document.querySelectorAll<HTMLButtonElement>('[data-votos] button');
+  votos.forEach((b) => b.addEventListener('click', () => {
+    if (!esBruja()) return pedirBruja();
+    votos.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    $('[data-mi-voto]').textContent = `Tu voto: ${b.textContent}`;
+    $('[data-voto]').textContent = 'Voto de prueba: todavía no se cuenta.';
+  }));
+
+  // Mercadillo: filtro + búsqueda, y cada carta abre su puesto. No hay pagos: se copia un mensaje y el trato es directo.
+  const limpio = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const puestos = document.querySelectorAll<HTMLElement>('.puesto');
+  const clases = document.querySelectorAll<HTMLButtonElement>('[data-clases] button');
+  const buscar = $<HTMLInputElement>('#buscar');
+  let clase = '*';
+  const filtrar = () => {
+    const q = limpio(buscar.value.trim());
+    let n = 0;
+    puestos.forEach((x) => {
+      x.hidden = !((clase === '*' || x.dataset.clase === clase) && limpio(x.dataset.busca!).includes(q));
+      if (!x.hidden) n++;
+    });
+    $('[data-vacio]').hidden = n > 0;
+  };
+  clases.forEach((b) => b.addEventListener('click', () => {
+    clase = b.dataset.f!;
+    clases.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    filtrar();
+  }));
+  buscar.addEventListener('input', filtrar);
+  document.querySelectorAll<HTMLButtonElement>('[data-abrir]').forEach((b) =>
+    b.addEventListener('click', () => (esBruja() ? (document.getElementById(b.dataset.abrir!) as HTMLDialogElement) : cerrado).showModal()));
+  document.querySelectorAll('dialog').forEach((d) => {
+    d.querySelector('[data-cerrar]')!.addEventListener('click', () => d.close());
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    const quiero = [...d.querySelectorAll<HTMLButtonElement>('[data-quiero]')];
+    quiero.forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))));
+    d.querySelector('[data-copiar]')?.addEventListener('click', async () => {
+      const lista = quiero.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.quiero);
+      const texto = `Hola, ${d.dataset.nick}. Te vi en el mercadillo del aquelarre` + (lista.length ? ` y me interesa: ${lista.join(', ')}.` : ' y quiero saber más de lo que haces.');
+      const aviso = d.querySelector('[data-mensaje]')!;
+      try { await navigator.clipboard.writeText(texto); aviso.textContent = 'Mensaje copiado. Pégalo en su chat.'; }
+      catch { aviso.textContent = texto; }
+    });
+  });
+</script>

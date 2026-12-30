@@ -1,4 +1,8 @@
 ---
+import { CORREO, DISCORD } from '../lib/correo';
+import Letras from '../components/Letras.astro';
+import Cinta from '../components/Cinta.astro';
+import Gato from '../components/Gato.astro';
 // Versión de prueba de la web completa (estructura del wireframe v2, sin diseño visual).
 // Vive en /prueba/, oculta: sin enlaces desde la portada y fuera de los buscadores.
 // Cuando el equipo apruebe estructura y diseño, estas páginas pasan a la raíz.
@@ -9,10 +13,12 @@ interface Props {
   /** Imagen al compartir en redes (URL absoluta o ruta). */
   image?: string;
   type?: 'website' | 'article';
+  /** Página para leer largo: fondo claro también en modo noche. */
+  lectura?: boolean;
   /** Datos estructurados para Google (schema.org). */
   jsonld?: Record<string, unknown>;
 }
-const { title, description = 'Aquelarre, comunidad gamer femenina.', image = '/assets/gato-aql-negro-grande.png', type = 'website', jsonld } = Astro.props;
+const { title, description = 'Comunidad de mujeres gamers y geeks en Colombia. Jugamos, armamos eventos y nos cuidamos entre nosotras.', image = '/assets/gato-aql-negro-grande.png', type = 'website', lectura = false, jsonld } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const imagen = new URL(image, Astro.site).href;
 const desc = description.length > 160 ? description.slice(0, 157).replace(/\s+\S*$/, '') + '…' : description;
@@ -20,9 +26,9 @@ const p = '/prueba';
 const menu = [
   { href: `${p}/`, label: 'Inicio' },
   { href: `${p}/nosotras/`, label: 'Nosotras' },
+  { href: `${p}/comunidad/`, label: 'Comunidad' },
   { href: `${p}/lo-que-hemos-hecho/`, label: 'Lo que hemos hecho' },
   { href: `${p}/torneos/`, label: 'Torneos' },
-  { href: `${p}/entradas/`, label: 'Entradas' },
   { href: `${p}/notas/`, label: 'Notas' },
   { href: `${p}/apoyanos/`, label: 'Apóyanos' },
 ];
@@ -46,95 +52,144 @@ const menu = [
     <meta name="twitter:card" content="summary_large_image" />
     {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
     <link rel="icon" type="image/png" href="/assets/favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/fonts/restore-black.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/restart-ginger-400.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Modo día/noche: manda la elección guardada; si no hay, la del dispositivo.
+      (() => {
+        let m = null;
+        try { m = localStorage.getItem('aql-modo'); } catch {}
+        if (m !== 'dia' && m !== 'noche') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'dia';
+        document.documentElement.dataset.modo = m;
+      })();
+    </script>
     <style is:global>
-      :root { --ink: #111; --muted: #555; --soft: #EDEDED; --bg: #fff; --alt: #F4F4F4; }
+      /* Marca (tablero de dic 2026): Restore Black en títulos, SCR-N en etiquetas, Restart Ginger en texto */
+      @font-face { font-family: 'Restore'; src: url('/fonts/restore-black.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+      @font-face { font-family: 'SCR-N'; src: url('/fonts/scr-n.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+      @font-face { font-family: 'Restart Ginger'; src: url('/fonts/restart-ginger-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+      @font-face { font-family: 'Restart Ginger'; src: url('/fonts/restart-ginger-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+      @font-face { font-family: 'Restart Ginger'; src: url('/fonts/restart-ginger-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+      @font-face { font-family: 'Restart Ginger'; src: url('/fonts/restart-ginger-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+      :root {
+        --lilac: #DAA3FF; --purple: #693D97; --tinta: #181818; --mist: #C5D2D2;
+        --f-titulo: 'Restore', 'Arial Black', sans-serif; --f-pixel: 'SCR-N', monospace; --f-texto: 'Restart Ginger', system-ui, sans-serif;
+      }
+      /* Día: lila y blanco */
+      :root, .lectura {
+        color-scheme: light;
+        --bg: #fff; --ink: var(--tinta); --titulo: var(--tinta); --muted: #3A3540; --linea: var(--tinta);
+        --superficie: #fff; --soft: #F1E3FF; --btn: var(--tinta); --btn-txt: var(--lilac);
+      }
+      .portada { --bg: var(--lilac); --ink: var(--tinta); --titulo: var(--tinta); --muted: var(--tinta); --linea: var(--tinta); --superficie: transparent; --soft: #E6C2FF; --btn: var(--tinta); --btn-txt: var(--lilac); }
+      .oscura { --bg: var(--tinta); --ink: #fff; --titulo: var(--lilac); --muted: #fff; --linea: var(--lilac); --superficie: transparent; --soft: #302A38; --btn: var(--lilac); --btn-txt: var(--tinta); --gato: var(--lilac); }
+      /* Noche: tinta y lila */
+      :root[data-modo='noche'] {
+        color-scheme: dark;
+        --bg: var(--tinta); --ink: var(--mist); --titulo: var(--lilac); --muted: #A9B5B5; --linea: #5D4A73;
+        --superficie: #26222B; --soft: #302A38; --btn: var(--lilac); --btn-txt: var(--tinta);
+      }
+      :root[data-modo='noche'] .portada { --bg: var(--tinta); --ink: #fff; --titulo: var(--lilac); --muted: #fff; --linea: var(--lilac); --soft: #302A38; --btn: var(--lilac); --btn-txt: var(--tinta); }
+      :root[data-modo='noche'] .lectura { --bg: var(--mist); --soft: #DCE4E4; }
+      :root[data-modo='noche'] .oscura { --bg: var(--purple); --ink: #fff; --titulo: var(--lilac); --muted: #fff; --linea: var(--lilac); --soft: #7A4FA8; --btn: var(--lilac); --btn-txt: var(--tinta); --gato: var(--lilac); }
+      .portada, .oscura, .lectura { background: var(--bg); color: var(--ink); }
+      /* Brillo de la portada: uno entra desde arriba a la izquierda y otro desde abajo a la derecha. En Lila, más suave.
+         La cabecera es transparente en la portada para que el brillo empiece arriba del todo. */
+      .hero { --cab: 90px; margin-top: calc(-1 * var(--cab)); }
+      .portada.hero { padding-top: calc(56px + var(--cab)) !important; }
+      @media (max-width: 520px) { .hero { --cab: 82px; } }
+      body:has(.hero) header.site { position: relative; z-index: 1; background: transparent; }
+      :root[data-modo='dia'] .hero { background: radial-gradient(ellipse 48% 95% at 0% 0%, #B273E6 0%, #C68FF5 45%, transparent 100%), radial-gradient(ellipse 45% 100% at 100% 100%, #8F55C9 0%, #B77BEB 42%, transparent 100%), #DAA3FF; }
+      :root[data-modo='noche'] .hero { background: radial-gradient(ellipse 48% 95% at 0% 0%, var(--purple) 0%, transparent 100%), radial-gradient(ellipse 45% 100% at 100% 100%, var(--lilac) 0%, var(--purple) 45%, transparent 100%), var(--tinta); }
+      @media (max-width: 860px) {
+        :root[data-modo='dia'] .hero { background: radial-gradient(ellipse 95% 45% at 0% 0%, #B273E6 0%, #C68FF5 45%, transparent 100%), radial-gradient(ellipse 95% 42% at 100% 100%, #8F55C9 0%, #B77BEB 42%, transparent 100%), #DAA3FF; }
+        :root[data-modo='noche'] .hero { background: radial-gradient(ellipse 95% 45% at 0% 0%, var(--purple) 0%, transparent 100%), radial-gradient(ellipse 95% 42% at 100% 100%, var(--lilac) 0%, var(--purple) 45%, transparent 100%), var(--tinta); }
+      }
+      h1, h2 { font-family: var(--f-titulo); color: var(--titulo); overflow-wrap: break-word; text-wrap: balance; letter-spacing: 0.01em !important; }
       *, *::before, *::after { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
-      body { margin: 0; font-family: 'Inter', system-ui, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; overflow-x: hidden; }
+      body { margin: 0; font-family: var(--f-texto); color: var(--ink); background: var(--bg); line-height: 1.6; overflow-x: hidden; }
       body.menu-abierto { overflow: hidden; }
       a { color: var(--ink); }
       a:hover { color: var(--muted); }
       img { max-width: 100%; }
       [hidden] { display: none !important; }
       .btn:active, .icon:active, .lift:active { transform: scale(0.97); }
-      :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+      :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
       .wrap { padding-left: max(16px, 4%); padding-right: max(16px, 4%); }
-      .ph { background: var(--soft); border: 1.5px dashed #9A9A9A; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 13px; font-weight: 500; padding: 12px; }
+      .ph { background: var(--soft); border: 1.5px dashed var(--linea); display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 13px; font-weight: 500; padding: 12px; }
       .lift { transition: transform .35s cubic-bezier(.22,1,.36,1); }
       .lift:hover { transform: translateY(-6px); }
-      .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border: 1.5px solid var(--ink); border-radius: 999px; font: 600 15px/1 'Inter', system-ui, sans-serif; text-decoration: none; color: var(--ink); background: #fff; cursor: pointer; }
-      .btn:hover, .btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
-      .btn.dark { background: var(--ink); color: #fff; }
-      .btn.dark:hover { background: #444; }
-      .btn.ghost { background: transparent; color: #fff; border-color: #fff; }
-      .btn.ghost:hover { background: #fff; color: var(--ink); }
-      .icon { width: 48px; height: 48px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
-      .kicker { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-      .meta { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-      h1.titulo { margin: 0; font-size: clamp(40px, 6vw, 84px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; }
-      h2.sec { margin: 0; font-size: clamp(26px, 3vw, 32px); font-weight: 800; letter-spacing: -0.02em; }
+      /* Al subir, la tarjeta deja un borde invisible debajo: sin él se escapa del mouse y tiembla */
+      .lift { position: relative; }
+      .lift:hover::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 10px; }
+      .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border: 1.5px solid var(--linea); border-radius: 999px; font: 600 15px/1 var(--f-texto); text-decoration: none; color: var(--titulo); background: transparent; border-color: var(--titulo); cursor: pointer; }
+      .btn:hover, .btn[aria-pressed="true"], .btn.dark, .oscura .btn:not(.ghost) { background: var(--btn); color: var(--btn-txt); border-color: var(--btn); }
+      .btn.dark:hover, .oscura .btn:not(.ghost):hover { background: transparent; color: var(--titulo); border-color: var(--titulo); }
+      /* Sobre morado, el lila no alcanza contraste en texto pequeño: se usa el color del texto */
+      .portada .btn:not(.dark):not(:hover), :root[data-modo='noche'] .oscura .btn.ghost:not(:hover) { color: var(--ink); border-color: var(--ink); }
+      .icon { width: 48px; height: 48px; border: 1.5px solid var(--linea); border-radius: 999px; background: transparent; color: var(--titulo); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+      .kicker { margin: 0; font-family: var(--f-pixel); font-size: clamp(22px, 2.2vw, 30px); line-height: 1.2; color: var(--muted); }
+      .meta { font-family: var(--f-pixel); font-size: 19px; line-height: 1.3; color: var(--muted); }
+      h1.titulo { margin: 0; font-size: clamp(36px, 5.6vw, 78px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.06; text-transform: uppercase; }
+      h2.sec { margin: 0; font-size: clamp(28px, 3.4vw, 42px); font-weight: 800; line-height: 1.12; text-transform: uppercase; }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 24px; }
       .card { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: var(--ink); }
-      .box { border: 1.5px solid var(--ink); border-radius: 16px; padding: 20px; }
+      .box { background: var(--superficie); border: 1.5px solid var(--linea); border-radius: 16px; padding: 20px; }
       .row { display: flex; flex-wrap: wrap; gap: 32px; }
       .row > * { min-width: 0; }
-      .oscura { background: var(--ink); color: #fff; }
-      .oscura a:not(.btn) { color: #fff; }
       .chips { display: flex; flex-wrap: wrap; gap: 10px; }
-      .gato { width: 140px; height: 90px; }
-      .avatar { width: 44px; height: 44px; border-radius: 999px; object-fit: cover; flex: none; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; border: 1.5px solid var(--ink); }
+      .avatar { width: 44px; height: 44px; border-radius: 999px; object-fit: cover; flex: none; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; border: 1.5px solid var(--linea); }
       .avatar-ph { aspect-ratio: 1; border-radius: 12px; }
       .avatar-ph img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
 
       /* Aviso de prueba */
-      .aviso { background: #FFF4C2; color: #111; font-size: 13px; padding: 8px max(16px, 4%); text-align: center; }
+      .aviso { margin: 0; background: #FFF4C2; color: #111; font-size: 13px; padding: 8px max(16px, 4%); text-align: center; }
 
-      /* Texto rotativo */
-      .marq-box { background: var(--ink); color: #fff; overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 10px 0; }
-      .marq { display: inline-block; padding-left: 100%; animation: mq 40s linear infinite; }
-      @keyframes mq { to { transform: translateX(-100%); } }
-      @media (prefers-reduced-motion: reduce) { .marq { animation: none; padding-left: 16px; } .lift, .lift:hover { transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .lift, .lift:hover { transform: none; } }
 
       /* Cabecera y menú */
-      header.site { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 20px; padding-bottom: 20px; border-bottom: 1.5px solid var(--ink); }
-      .logo { display: block; height: 56px; width: auto; }
+      header.site { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 20px; padding-bottom: 20px; border-bottom: 1.5px solid var(--linea); }
+      .logo { display: block; height: 56px; width: auto; align-self: flex-start; color: var(--titulo); }
       header.site { padding-top: 16px; padding-bottom: 16px; }
-      footer.site .logo { height: 64px; }
+      footer.site .logo { height: 116px; max-width: 100%; }
       .solo-ancho { display: inline-flex; }
       @media (max-width: 520px) { .solo-ancho { display: none; } .logo { height: 46px; } }
-      #menu { position: fixed; inset: 0; z-index: 50; background: #fff; overflow-y: auto; padding-top: 20px; padding-bottom: 48px; display: flex; flex-direction: column; gap: 32px; }
+      #menu { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; padding-top: 20px; padding-bottom: 48px; display: flex; flex-direction: column; gap: 32px; }
       #menu[hidden] { display: none; }
-      .bigl { font-size: clamp(32px, 6vw, 72px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; text-decoration: none; color: var(--ink); }
-      .bigl:hover, .bigl[aria-current="page"] { color: #777; }
+      .bigl { font-family: var(--f-titulo); font-size: clamp(28px, 5vw, 58px); font-weight: 800; line-height: 1.2; text-decoration: none; text-transform: uppercase; color: var(--titulo); }
+      .bigl:hover, .bigl[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 6px; }
+      .ico-dia { display: none; }
+      :root[data-modo='noche'] .ico-dia { display: block; }
+      :root[data-modo='noche'] .ico-noche { display: none; }
 
-      footer.site { display: flex; flex-wrap: wrap; gap: 40px; padding-top: 48px; padding-bottom: 32px; justify-content: space-between; border-top: 1.5px solid var(--ink); }
+      footer.site { display: flex; flex-wrap: wrap; gap: 40px; padding-top: 48px; padding-bottom: 32px; justify-content: space-between; border-top: 1.5px solid var(--linea); }
       footer.site > * { flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; }
     </style>
   </head>
   <body>
-    <p class="aviso">Versión de prueba: solo estructura, sin diseño final. Los textos entre [CORCHETES] están pendientes.</p>
-    <div class="marq-box" aria-hidden="true">
-      <div class="marq">[TEXTO ROTATIVO] · [FRASE DEL AQUELARRE] · [PRÓXIMO EVENTO: NOMBRE + FECHA] · [FRASE] · [FRASE] · [FRASE]</div>
-    </div>
+    <p class="aviso">Versión de prueba: colores en revisión. Los textos entre [CORCHETES] están pendientes.</p>
+    <Cinta />
 
-    <header class="site wrap">
-      <a href={`${p}/`} aria-label="Aquelarre, inicio" style="text-decoration: none"><img class="logo" src="/assets/letras-aql-negro.png" alt="Aquelarre" width="140" height="60" /></a>
+    <header class="site wrap portada">
+      <a href={`${p}/`} aria-label="Aquelarre, inicio" style="text-decoration: none"><Letras class="logo" label="Aquelarre" /></a>
       <div style="display: flex; align-items: center; gap: 12px">
-        <a class="btn solo-ancho" href={`${p}/#unete`}>Únete al Discord</a>
+        <a class="btn solo-ancho" href={DISCORD} target="_blank" rel="noopener">Entrar al Discord</a>
+        <button class="icon" type="button" aria-label="Cambiar a modo noche" data-modo-boton>
+          <svg class="ico-noche" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" /></svg>
+          <svg class="ico-dia" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5" /></svg>
+        </button>
         <button class="icon" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu" data-menu-abrir>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
         </button>
       </div>
     </header>
 
-    <nav id="menu" class="wrap" aria-label="Menú principal" hidden>
+    <nav id="menu" class="wrap portada" aria-label="Menú principal" hidden>
       <div style="display: flex; justify-content: space-between; align-items: center">
-        <img class="logo" src="/assets/letras-aql-negro.png" alt="Aquelarre" width="140" height="60" />
+        <Letras class="logo" label="Aquelarre" />
         <button class="icon" type="button" aria-label="Cerrar menú" data-menu-cerrar>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
         </button>
       </div>
       <div class="row" style="gap: 48px">
@@ -144,33 +199,55 @@ const menu = [
           ))}
         </div>
         <div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 16px">
-          <div class="ph" style="height: 240px">GATO (nuevo diseño) — ilustración del menú</div>
-          <p style="margin: 0; color: var(--muted)">Discord · <a href="https://www.instagram.com/aql.team/">Instagram @aql.team</a> · [OTRAS REDES]</p>
+          <Gato style="width: min(100%, 300px); color: var(--titulo)" />
+          <p style="margin: 0; color: var(--muted)"><a href={DISCORD} target="_blank" rel="noopener">Discord</a> · <a href="https://www.instagram.com/aql.team/">Instagram @aql.team</a> · <a href="https://www.twitch.tv/aqlteam">Twitch</a> · <a href="https://www.tiktok.com/@aqlteam">TikTok</a> · <a href="https://www.youtube.com/@ElAquelarregaming">YouTube</a> · <a href="https://x.com/AQL_team">X</a></p>
         </div>
       </div>
     </nav>
 
-    <main>
+    <main class={lectura ? 'lectura' : undefined}>
       <slot />
     </main>
 
-    <footer class="site wrap">
+    <footer class="site wrap portada">
       <div>
-        <img class="logo" src="/assets/letras-aql-negro.png" alt="Aquelarre" width="140" height="60" />
+        <Letras class="logo" label="Aquelarre" />
         <p style="margin: 4px 0 0; font-weight: 600">Hasta la próxima luna llena.</p>
       </div>
       <nav aria-label="Pie de página">
         {menu.slice(1).map((m) => <a href={m.href}>{m.label}</a>)}
+        <a href={`${p}/politica-de-datos/`}>Política de datos</a>
       </nav>
       <div>
         <a href="https://www.instagram.com/aql.team/">Instagram</a>
-        <a href="#">Discord</a>
-        <span style="color: var(--muted)">[CORREO DE CONTACTO]</span>
+        <a href={DISCORD} target="_blank" rel="noopener">Discord</a>
+        <a href="https://www.tiktok.com/@aqlteam">TikTok</a>
+        <a href="https://www.twitch.tv/aqlteam">Twitch</a>
+        <a href="https://www.youtube.com/@ElAquelarregaming">YouTube</a>
+        <a href={`mailto:${CORREO}`}>{CORREO}</a>
       </div>
       <p style="flex: 1 1 100%; margin: 16px 0 0; font-size: 13px; color: var(--muted)">© {new Date().getFullYear()} Aquelarre</p>
     </footer>
 
     <script>
+      // Modo día/noche: el botón guarda la elección; sin elección, sigue al dispositivo
+      const raiz = document.documentElement;
+      const botonModo = document.querySelector<HTMLButtonElement>('[data-modo-boton]')!;
+      const ponerModo = (m: string) => {
+        raiz.dataset.modo = m;
+        botonModo.setAttribute('aria-label', m === 'noche' ? 'Cambiar a modo día' : 'Cambiar a modo noche');
+      };
+      ponerModo(raiz.dataset.modo ?? 'dia');
+      botonModo.addEventListener('click', () => {
+        const m = raiz.dataset.modo === 'noche' ? 'dia' : 'noche';
+        ponerModo(m);
+        try { localStorage.setItem('aql-modo', m); } catch {}
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+        try { if (localStorage.getItem('aql-modo')) return; } catch {}
+        ponerModo(e.matches ? 'noche' : 'dia');
+      });
+
       // Menú hamburguesa
       const menu = document.getElementById('menu')!;
       const abrir = document.querySelector<HTMLButtonElement>('[data-menu-abrir]')!;

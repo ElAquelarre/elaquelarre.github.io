@@ -1,0 +1,80 @@
+---
+// Abanico de cartas que gira solo: derecha → centro → izquierda → por detrás a la derecha.
+// Con clic (o deslizando el dedo) se pasan a mano: la de un lado viene al centro; la del centro da paso a la siguiente.
+// Se detiene con el mouse encima, fuera de la pantalla y con «reducir movimiento».
+// Con más de tres cartas, las que sobran esperan atrás.
+import Carta from './Carta.astro';
+interface Ficha { nick: string; clase: string; hace?: string | null; lugar?: string | null; foto?: string | null }
+interface Props { cartas: Ficha[]; tam?: 'normal' | 'puerta' | 'mini' }
+const { cartas, tam = 'normal' } = Astro.props;
+---
+<div class={`giro ${tam}`} data-giro>
+  {cartas.map((c, i) => <div class="puesto" data-pos={['izq', 'centro', 'der'][i] ?? 'atras'}><Carta {...c} /></div>)}
+</div>
+
+<style>
+  .giro { --ancho: 216px; --paso: 74%; --angulo: 7deg; display: grid; justify-content: center; padding: 20px 0; touch-action: pan-y; user-select: none; isolation: isolate; }
+  .puerta { --ancho: 200px; --paso: 48%; --angulo: 9deg; padding: 24px 0; }
+  .mini { --ancho: 150px; --paso: 68%; --angulo: 8deg; padding: 14px 0 0; }
+  .puesto { cursor: pointer; grid-area: 1 / 1; width: var(--ancho); transition: transform .9s cubic-bezier(.65,0,.35,1), opacity .9s ease; }
+  .puesto :global(.carta) { width: 100%; height: 100%; margin: 0; }
+  .puesto[data-pos='izq'] { transform: translate(calc(-1 * var(--paso)), 12px) rotate(calc(-1 * var(--angulo))); z-index: 1; }
+  .puesto[data-pos='centro'] { z-index: 3; }
+  .puesto[data-pos='der'] { transform: translate(var(--paso), 12px) rotate(var(--angulo)); z-index: 1; }
+  .puesto[data-pos='atras'] { transform: scale(.86); opacity: 0; z-index: 0; }
+  /* La que da la vuelta pasa por detrás, un poco más pequeña */
+  .puesto.vuelta { z-index: 0; animation: vuelta .9s cubic-bezier(.65,0,.35,1); }
+  @keyframes vuelta { 50% { transform: scale(.84); } }
+  .puerta :global(.carta strong), .mini :global(.carta strong) { font-size: 16px; }
+  .mini :global(.hace), .mini :global(footer) { display: none; }
+  @media (max-width: 620px) {
+    .normal { --ancho: 150px; --paso: 63%; }
+    .normal :global(.carta strong) { font-size: 17px; }
+    .normal :global(.carta p) { font-size: 13px; }
+    .mini { --ancho: 122px; --paso: 74%; padding-top: 8px; }
+    .mini :global(.carta strong) { font-size: 13px; }
+  }
+  @media (max-width: 420px) { .puerta { --ancho: 168px; --paso: 38%; } .puerta :global(.carta strong) { font-size: 13px; } }
+  @media (prefers-reduced-motion: reduce) { .puesto { transition: none; } }
+</style>
+
+<script>
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('[data-giro]').forEach((giro) => {
+    const puestos = [...giro.querySelectorAll<HTMLElement>('.puesto')];
+    const total = puestos.length;
+    if (total < 3) return;
+    let centro = 1, visible = false, encima = false, reloj = 0;
+    const girar = (paso: 1 | -1) => {
+      centro = (centro + paso + total) % total;
+      puestos.forEach((el, i) => {
+        const lugar = (i - centro + total) % total;
+        const pos = lugar === 0 ? 'centro' : lugar === 1 ? 'der' : lugar === total - 1 ? 'izq' : 'atras';
+        const antes = el.dataset.pos;
+        el.classList.toggle('vuelta', (antes === 'izq' && pos === 'der') || (antes === 'der' && pos === 'izq'));
+        el.dataset.pos = pos;
+      });
+    };
+    const contar = () => {
+      clearInterval(reloj);
+      if (!quieto) reloj = window.setInterval(() => { if (visible && !encima && !document.hidden) girar(1); }, 2500);
+    };
+    // Al pasarlas a mano, la cuenta vuelve a empezar para que no salten enseguida
+    const aMano = (paso: 1 | -1) => { girar(paso); contar(); };
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.3 }).observe(giro);
+    giro.addEventListener('pointerenter', (e) => { encima = e.pointerType === 'mouse'; });
+    giro.addEventListener('pointerleave', () => { encima = false; });
+    let inicio = 0, deslizo = false;
+    giro.addEventListener('pointerdown', (e) => { inicio = e.clientX; deslizo = false; });
+    giro.addEventListener('pointerup', (e) => {
+      const d = e.clientX - inicio;
+      if (Math.abs(d) > 30) { deslizo = true; aMano(d < 0 ? 1 : -1); }
+    });
+    giro.addEventListener('click', (e) => {
+      if (deslizo) { deslizo = false; return; }
+      const el = (e.target as HTMLElement).closest<HTMLElement>('.puesto');
+      if (el) aMano(el.dataset.pos === 'izq' ? -1 : 1);
+    });
+    contar();
+  });
+</script>

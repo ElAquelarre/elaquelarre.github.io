@@ -1,5 +1,7 @@
 ---
 nombre: Ana María
 usuario: Daydreaming16
-rol: Comunidad
+foto: /media/directora-daydreaming.webp
+enlace: https://www.instagram.com/daydreaming16/
+rol: Marketing y estrategia
 ---

@@ -30,12 +30,12 @@ const jsonld = {
   inLanguage: 'es',
 };
 ---
-<Prueba title={nota.titulo} description={nota.resumen} image={nota.portada} type="article" jsonld={jsonld}>
+<Prueba lectura title={nota.titulo} description={nota.resumen} image={nota.portada} type="article" jsonld={jsonld}>
   <article style="max-width: 760px; margin: 0 auto; padding: 56px 16px 40px; display: flex; flex-direction: column; gap: 22px">
     <a href={`${p}/notas/`} style="font-size: 15px; font-weight: 600">← Todas las notas</a>
     <span class="meta">{nota.categoria ?? 'Nota'} · {fechaBonita(nota.fecha)}</span>
-    <h1 style="margin: 0; font-size: clamp(36px, 5vw, 60px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">{nota.titulo}</h1>
-    {nota.resumen && <p style="margin: 0; font-size: 22px; line-height: 1.6; color: #333">{nota.resumen}</p>}
+    <h1 style="margin: 0; font-size: clamp(28px, 4vw, 48px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">{nota.titulo}</h1>
+    {nota.resumen && <p style="margin: 0; font-size: 22px; line-height: 1.6; color: var(--ink)">{nota.resumen}</p>}
     <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
       <AutoraTag autora={autora} />
       <span style="font-size: 14px; color: var(--muted)">· {minutosLectura(nota)} min de lectura</span>
@@ -44,7 +44,7 @@ const jsonld = {
       ? <img src={nota.portada} alt="" style="width: 100%; border-radius: 16px; margin: 12px 0" />
       : null}
     <div class="cuerpo" set:html={nota.html} />
-    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-top: 1.5px solid var(--ink); padding-top: 20px">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-top: 1.5px solid var(--linea); padding-top: 20px">
       <strong style="margin-right: 8px">Compartir</strong>
       <a class="btn" href={`https://wa.me/?text=${encodeURIComponent(`${textoCompartir} ${url}`)}`} target="_blank" rel="noopener">WhatsApp</a>
       <a class="btn" href={`https://x.com/intent/post?text=${encodeURIComponent(textoCompartir)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener">X</a>
@@ -53,7 +53,7 @@ const jsonld = {
   </article>
 
   {otras.length > 0 && (
-    <section class="wrap" aria-labelledby="h-mas" style="padding-top: 48px; padding-bottom: 64px; border-top: 1.5px solid var(--ink)">
+    <section class="wrap" aria-labelledby="h-mas" style="padding-top: 48px; padding-bottom: 64px; border-top: 1.5px solid var(--linea)">
       <h2 id="h-mas" style="margin: 0 0 24px; font-size: 28px; font-weight: 800">Sigue leyendo</h2>
       <div class="grid">
         {otras.map((o) => (
@@ -75,7 +75,7 @@ const jsonld = {
   .cuerpo :global(h2) { font-size: 28px; font-weight: 800; margin: 32px 0 16px; }
   .cuerpo :global(h3) { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
   .cuerpo :global(img) { max-width: 100%; height: auto; border-radius: 12px; margin: 8px 0 20px; }
-  .cuerpo :global(blockquote) { margin: 8px 0 28px; padding: 4px 0 4px 24px; border-left: 3px solid var(--ink); font-size: 24px; font-weight: 700; line-height: 1.4; }
+  .cuerpo :global(blockquote) { margin: 8px 0 28px; padding: 4px 0 4px 24px; border-left: 3px solid var(--linea); font-size: 24px; font-weight: 700; line-height: 1.4; }
   .cuerpo :global(ul), .cuerpo :global(ol) { font-size: 19px; line-height: 1.8; margin: 0 0 20px; padding-left: 24px; }
   .cuerpo :global(a) { text-decoration: underline; text-underline-offset: 3px; }
 </style>

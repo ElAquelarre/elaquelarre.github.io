@@ -1,0 +1,29 @@
+---
+// Iconos de estrellas y órbitas para acompañar la web. Son decorativos: toman el color del texto (currentColor).
+interface Props { n: 'destello' | 'orbita' | 'ocho' | 'luna' | 'cometa' | 'trio'; class?: string; style?: string }
+const { n, class: clase, style } = Astro.props;
+
+/** Estrella de cuatro puntas con centro (x, y), medio ancho a y medio alto b. */
+const estrella = (x: number, y: number, a: number, b = a) => {
+  const k = 0.05, m = 0.24;
+  return `M${x} ${y - b}C${x + a * k} ${y - b * m} ${x + a * m} ${y - b * k} ${x + a} ${y}` +
+    `C${x + a * m} ${y + b * k} ${x + a * k} ${y + b * m} ${x} ${y + b}` +
+    `C${x - a * k} ${y + b * m} ${x - a * m} ${y + b * k} ${x - a} ${y}` +
+    `C${x - a * m} ${y - b * k} ${x - a * k} ${y - b * m} ${x} ${y - b}Z`;
+};
+---
+<svg class:list={['icono', clase]} style={style} viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+  {n === 'destello' && <path d={estrella(50, 50, 36, 50)} />}
+  {n === 'orbita' && <>
+    <g class="aro"><path fill-rule="evenodd" transform="rotate(-24 50 54)" d="M2 54a48 25 0 1 0 96 0a48 25 0 1 0 -96 0ZM7 51a44 19 0 1 0 88 0a44 19 0 1 0 -88 0Z" /><g transform="rotate(-24 50 54)"><circle class="satelite" r="5" /></g></g>
+    <path class="brillo" d={estrella(50, 50, 24, 38)} />
+  </>}
+  {n === 'ocho' && <><path d={estrella(50, 50, 50)} /><path transform="rotate(45 50 50)" d={estrella(50, 50, 34)} /></>}
+  {n === 'luna' && <><path class="media" d="M62 6A45 45 0 1 0 92 70A37 37 0 1 1 62 6Z" /><path class="brillo" d={estrella(68, 41, 19, 26)} /></>}
+  {n === 'cometa' && <><path d="M2 96C14 62 38 36 66 26L74 36C46 44 22 64 2 96Z" /><path transform="rotate(14 74 27)" d={estrella(74, 27, 25)} /></>}
+  {n === 'trio' && <><path d={estrella(36, 38, 30, 38)} /><path d={estrella(78, 60, 19, 24)} /><path d={estrella(46, 86, 11, 14)} /></>}
+</svg>
+
+<style>
+  .satelite { display: none; }
+</style>

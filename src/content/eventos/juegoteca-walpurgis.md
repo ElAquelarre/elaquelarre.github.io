@@ -4,7 +4,7 @@ fecha: 2026-09-01
 tipo: Evento
 lugar: "HONA"
 ciudad: Cali
-resumen: "[Una frase sobre el evento]"
+resumen: "Un día de juegos de mesa con ambiente de brujas, pensado para quien nunca había jugado."
 destacado: false
 ---
 

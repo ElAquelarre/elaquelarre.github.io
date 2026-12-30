@@ -1,0 +1,74 @@
+---
+// BORRADOR. Contenido mínimo según el Decreto 1377 de 2013 (art. 13) y la Ley 1581 de 2012 (arts. 8, 14 y 15). Falta revisión legal.
+import Prueba from '../../layouts/Prueba.astro';
+import { CORREO } from '../../lib/correo';
+---
+<Prueba lectura title="Política de datos" description="Qué datos guarda Aquelarre, para qué los usa y cómo pedir que los corrijamos o los borremos.">
+  <article>
+    <p class="borrador"><strong>Borrador.</strong> Falta completar lo que está entre [CORCHETES] y que lo revise una persona experta en protección de datos.</p>
+    <h1 class="sec">Política de datos</h1>
+    <p class="intro">Aquí te contamos qué datos tuyos guardamos, para qué los usamos y cómo pedir que los corrijamos o los borremos.</p>
+
+    <h2>Quién responde por tus datos</h2>
+    <p>[NOMBRE O RAZÓN SOCIAL DE QUIEN RESPONDE POR AQUELARRE], con domicilio en [CIUDAD, COLOMBIA] y dirección [DIRECCIÓN]. Correo: {CORREO}. Teléfono: [TELÉFONO].</p>
+
+    <h2>Qué guardamos y para qué</h2>
+    <dl>
+      <dt>Tu correo</dt><dd>Para que inicies sesión y recuperes tu cuenta. Si marcas la casilla, también para avisarte de los eventos.</dd>
+      <dt>Tu contraseña</dt><dd>Solo si entras con correo. Se guarda cifrada y ninguna de nosotras puede verla.</dd>
+      <dt>Tu nick, tu país y tu ciudad</dt><dd>Salen en tu carta, y las demás personas con cuenta los pueden ver. La ciudad la puedes ocultar.</dd>
+      <dt>Tu rango de edad</dt><dd>Para conocer a la comunidad en conjunto. No sale en tu carta.</dd>
+      <dt>Dónde juegas y qué juegas</dt><dd>Es opcional. Nos ayuda a elegir torneos y eventos.</dd>
+      <dt>Lo que pongas en tu perfil</dt><dd>Es opcional: tu frase, tu imagen, tus juegos favoritos, tus redes y si buscas con quién jugar. También lo ven las demás personas con cuenta.</dd>
+      <dt>Tu cuenta de Discord</dt><dd>Solo si la conectas: tu identificador, tu nombre, tu foto, y si estás en nuestro servidor y con qué rol. No vemos tus mensajes ni tu contraseña.</dd>
+      <dt>Tu cuenta de Google</dt><dd>Solo si entras con ella: tu nombre, tu correo y tu foto.</dd>
+      <dt>Lo que haces en Comunidad</dt><dd>Tus votos, tus sellos, el resultado del test y tu puesto en el mercadillo, si tienes uno.</dd>
+    </dl>
+
+    <h2>Con quién los compartimos</h2>
+    <p>No vendemos tus datos. A las marcas y aliados solo les mostramos cifras generales, como cuántas personas juegan en PC, sin nombres ni correos.</p>
+    <p>Para que la web funcione usamos servicios de otras empresas: [SERVICIO DE BASE DE DATOS] y [SERVICIO DE ENVÍO DE CORREOS]. Pueden guardar la información fuera de Colombia, y solo la usan para prestarnos ese servicio.</p>
+
+    <h2>Los correos de eventos</h2>
+    <p>Solo te llegan si marcaste la casilla. Cada correo trae un enlace para dejar de recibirlos, y eso no afecta tu cuenta.</p>
+
+    <h2>Solo para mayores de 18</h2>
+    <p>Las cuentas son para personas de 18 años o más. Si nos enteramos de que una cuenta es de alguien menor, la borramos junto con sus datos.</p>
+
+    <h2>Tus derechos</h2>
+    <ul>
+      <li>Saber qué datos tuyos tenemos y verlos gratis.</li>
+      <li>Actualizarlos o corregirlos.</li>
+      <li>Pedirnos la prueba de que nos autorizaste a usarlos.</li>
+      <li>Saber para qué los hemos usado.</li>
+      <li>Retirar tu autorización o pedir que los borremos.</li>
+      <li>Presentar una queja ante la Superintendencia de Industria y Comercio.</li>
+    </ul>
+
+    <h2>Cómo pedirlo</h2>
+    <p>Escríbele a [ÁREA O PERSONA ENCARGADA] a {CORREO} y cuéntanos qué necesitas.</p>
+    <ul>
+      <li><strong>Consultas:</strong> respondemos en máximo 10 días hábiles. Si necesitamos más tiempo, te avisamos el motivo y respondemos en los 5 días hábiles siguientes.</li>
+      <li><strong>Reclamos, correcciones y borrado:</strong> respondemos en máximo 15 días hábiles. Si necesitamos más tiempo, te avisamos el motivo y respondemos en los 8 días hábiles siguientes.</li>
+    </ul>
+
+    <h2>Cuánto tiempo los guardamos</h2>
+    <p>Mientras tengas tu cuenta. Si la cierras, borramos tus datos en [PLAZO], salvo lo que la ley nos obligue a conservar.</p>
+
+    <h2>Cambios</h2>
+    <p>Esta política rige desde el [FECHA]. Si cambiamos algo importante, te avisamos antes por correo.</p>
+  </article>
+</Prueba>
+
+<style>
+  article { max-width: 760px; margin: 0 auto; padding: 56px 16px 72px; font-size: 18px; line-height: 1.7; }
+  .borrador { margin: 0 0 32px; padding: 14px 18px; border: 1.5px dashed var(--linea); border-radius: 12px; font-size: 16px; line-height: 1.5; }
+  .intro { font-size: 21px; margin: 16px 0 0; }
+  h2 { margin: 44px 0 12px; font-family: var(--f-texto); font-size: 25px; line-height: 1.25; }
+  article p { margin: 0 0 14px; }
+  ul { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  dl { margin: 0; }
+  dt { font-weight: 700; }
+  dd { margin: 0 0 14px; }
+</style>

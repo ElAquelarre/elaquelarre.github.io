@@ -36,6 +36,10 @@ content:
         description: Cuadrada y liviana. Se ve pequeñita junto a tus notas. Para que salga en tus notas, tu nombre aquí debe ser igual a tu nombre público en WordPress.
         options:
           rename: safe
+      - name: enlace
+        label: Enlace
+        type: string
+        description: Tu red principal. Sale en tu carta de «Nosotras».
 
   - name: eventos
     label: Eventos
@@ -58,12 +62,24 @@ content:
         type: date
         required: true
         description: En la web solo se ve el mes y el año.
+      - name: soloAnio
+        label: Mostrar solo el año
+        type: boolean
+        description: Actívalo si no recuerdas el mes exacto.
+      - name: cifra
+        label: Cifra
+        type: string
+        description: Por ejemplo «+150». Opcional.
+      - name: cifraTexto
+        label: Qué cuenta la cifra
+        type: string
+        description: Por ejemplo «personas en el evento».
       - name: tipo
         label: Tipo
         type: select
         required: true
         options:
-          values: [Evento, Torneo, Activación, Contenido]
+          values: [Evento, Torneo, Activación, Charla, Contenido]
       - name: lugar
         label: Lugar
         type: string
@@ -99,3 +115,97 @@ content:
       - name: body
         label: Qué pasó
         type: rich-text
+
+  - name: cinta
+    label: Texto rotativo
+    type: file
+    path: src/data/cinta.json
+    format: json
+    fields:
+      - name: frases
+        label: Frases
+        type: object
+        list: true
+        description: Pasan por arriba de todas las páginas, en este orden. Lo más importante, primero.
+        fields:
+          - name: texto
+            label: Texto
+            type: string
+            required: true
+            description: Corto, máximo unas 10 palabras.
+          - name: enlace
+            label: Enlace
+            type: string
+            description: Opcional. A dónde lleva al hacer clic.
+          - name: hasta
+            label: Mostrar hasta
+            type: date
+            description: Opcional. Después de este día desaparece sola. Útil para eventos.
+
+  - name: cartas
+    label: Puestos del mercadillo
+    type: collection
+    path: src/content/cartas
+    format: yaml-frontmatter
+    filename:
+      template: "{primary}.md"
+      field: create
+    view:
+      primary: nick
+      fields: [nick, clase, aprobada]
+    fields:
+      - name: nick
+        label: Nick o nombre de la tienda
+        type: string
+        required: true
+      - name: clase
+        label: Clase
+        type: select
+        required: true
+        options:
+          values: [Creadora, Cosplayer, Tienda]
+      - name: hace
+        label: Qué hace
+        type: string
+        description: Una frase corta, máximo unas 12 palabras.
+      - name: ciudad
+        label: Ciudad
+        type: string
+      - name: pais
+        label: País
+        type: string
+      - name: foto
+        label: Foto
+        type: image
+        options:
+          rename: safe
+      - name: enlace
+        label: Enlace
+        type: string
+        description: Su red principal o su tienda.
+      - name: productos
+        label: Lo que vende o hace
+        type: object
+        list: true
+        fields:
+          - name: nombre
+            label: Nombre
+            type: string
+            required: true
+          - name: precio
+            label: Precio
+            type: string
+            description: Por ejemplo «$ 25.000» o «Desde $ 80.000».
+          - name: foto
+            label: Foto
+            type: image
+            options:
+              rename: safe
+      - name: brujaDelMes
+        label: Bruja del mes
+        type: boolean
+        default: false
+      - name: aprobada
+        label: Aprobada (sale en la web)
+        type: boolean
+        default: false

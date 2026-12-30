@@ -12,6 +12,7 @@ const autoras = defineCollection({
     usuario: z.string().optional().nullable(),
     rol: z.string().optional().nullable(),
     foto: z.string().optional().nullable(),
+    enlace: z.string().optional().nullable(),
   }),
 });
 
@@ -21,7 +22,10 @@ const eventos = defineCollection({
   schema: z.object({
     nombre: z.string(),
     fecha: z.coerce.date(),
-    tipo: z.enum(['Evento', 'Torneo', 'Activación', 'Contenido']),
+    soloAnio: z.boolean().optional().default(false),
+    cifra: z.string().optional().nullable(),
+    cifraTexto: z.string().optional().nullable(),
+    tipo: z.enum(['Evento', 'Torneo', 'Activación', 'Charla', 'Contenido']),
     lugar: z.string().optional().nullable(),
     ciudad: z.string().optional().nullable(),
     resumen: z.string().optional().nullable(),
@@ -32,4 +36,21 @@ const eventos = defineCollection({
   }),
 });
 
-export const collections = { autoras, eventos };
+// Cartas del mercadillo de «Comunidad»: creadoras, cosplayers y tiendas. Solo salen las aprobadas.
+const cartas = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/cartas' }),
+  schema: z.object({
+    nick: z.string(),
+    clase: z.enum(['Creadora', 'Cosplayer', 'Tienda']),
+    hace: z.string().optional().nullable(),
+    ciudad: z.string().optional().nullable(),
+    pais: z.string().optional().nullable(),
+    foto: z.string().optional().nullable(),
+    enlace: z.string().optional().nullable(),
+    productos: z.array(z.object({ nombre: z.string(), precio: z.string().optional().nullable(), foto: z.string().optional().nullable() })).optional().nullable(),
+    brujaDelMes: z.boolean().optional().default(false),
+    aprobada: z.boolean().optional().default(false),
+  }),
+});
+
+export const collections = { autoras, eventos, cartas };
