@@ -1,9 +1,8 @@
 ---
-// «¿Qué quieres hacer?»: cuatro tarjetas con movimiento. Torneos: video. Brujas: cinco tiras.
+// «¿Qué quieres hacer?»: cuatro tarjetas con movimiento. Torneos: video. Brujas: cinco tiras con un clip de cada una (public/media/maestra-<id>.mp4 y .webp).
 // Notas: titulares que pasan. Apoyar: fotos de eventos. El botón de pausa las detiene todas.
 import { getCollection } from 'astro:content';
 import { notasPublicadas } from '../lib/notas';
-import Gato from './Gato.astro';
 interface Props { base: string }
 const { base } = Astro.props;
 const orden = ['ichimon', 'gabriela', 'alejandra', 'ana-maria', 'alejabeta'];
@@ -27,11 +26,11 @@ const fotos = ['samhain-2026-9066', 'sofa-academy-2024', 'samhain-2026-9454'];
     <div class="medio tiras" aria-hidden="true">
       {brujas.map((b, i) => (
         <div class="tira" style={`--i: ${i}`}>
-          {b.data.foto ? <img src={b.data.foto} alt="" loading="lazy" /> : <Gato style="width: 34px; color: var(--lilac)" />}
+          <video src={`/media/maestra-${b.id}.mp4`} poster={`/media/maestra-${b.id}.webp`} muted loop playsinline preload="none" tabindex="-1"></video>
         </div>
       ))}
     </div>
-    <strong>Conocer a las brujas</strong><span>Las cinco que armamos todo esto</span>
+    <strong>Conocer a las maestras</strong><span>Las cinco que armamos todo esto</span>
   </a>
   <a class="lift acceso" href={`${base}/notas/`}>
     <div class="medio titulares" aria-hidden="true">
@@ -60,11 +59,13 @@ const fotos = ['samhain-2026-9066', 'sofa-academy-2024', 'samhain-2026-9454'];
   .medio { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 16px; background: var(--tinta); }
   .medio video, .medio img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-  /* Por turnos, cada tira se abre y las demás le hacen sitio */
+  /* Por turnos, cada tira se abre, recupera su color y habla. Las demás quedan quietas y teñidas */
   .tiras { display: flex; gap: 3px; background: transparent; }
-  .tira { flex: 1 1 0; min-width: 0; overflow: hidden; background: var(--purple); display: flex; align-items: center; justify-content: center; animation: abre 15s cubic-bezier(.65,0,.35,1) infinite; animation-delay: calc(var(--i) * 3s - 3s); }
-  .tira img { object-position: 50% 20%; }
-  .tira :global(svg) { flex: none; }
+  .tira { --tinte: var(--lilac); --turno: 15s cubic-bezier(.65,0,.35,1) calc(var(--i) * 3s - 3s) infinite; position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; animation: abre var(--turno); }
+  .tira::after { content: ''; position: absolute; inset: 0; background: var(--tinte); mix-blend-mode: multiply; animation: destine var(--turno); }
+  .tira video { object-position: 50% 50%; filter: grayscale(1) brightness(1.15); animation: color var(--turno); }
+  @keyframes destine { 0%, 25%, 100% { opacity: 1; } 5%, 20% { opacity: 0; } }
+  @keyframes color { 0%, 25%, 100% { filter: grayscale(1) brightness(1.15); } 5%, 20% { filter: grayscale(0) brightness(1); } }
   @keyframes abre { 0%, 25%, 100% { flex-grow: 1; } 5%, 20% { flex-grow: 2.8; } }
 
   .pista { display: flex; height: 100%; width: max-content; animation: pasa 26s linear infinite; }
@@ -81,8 +82,8 @@ const fotos = ['samhain-2026-9066', 'sofa-academy-2024', 'samhain-2026-9454'];
   .pases img:first-child { opacity: 1; }
   @keyframes pase { 0% { opacity: 0; transform: scale(1); } 6%, 33% { opacity: 1; } 40%, 100% { opacity: 0; transform: scale(1.12); } }
 
-  .accesos.quieta :is(.tira, .pista, .pases img) { animation-play-state: paused; }
-  @media (prefers-reduced-motion: reduce) { .tira, .pista, .pases img { animation: none; } }
+  .accesos.quieta :is(.tira, .tira video, .pista, .pases img), .accesos.quieta .tira::after { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) { .tira, .tira video, .pista, .pases img { animation: none; } .tira video { filter: none; } .tira::after { display: none; } }
   @media (max-width: 900px) { .accesos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 520px) {
     .accesos { gap: 24px 14px; }
@@ -91,22 +92,34 @@ const fotos = ['samhain-2026-9066', 'sofa-academy-2024', 'samhain-2026-9454'];
     .acceso > span { font-size: 14px; line-height: 1.4; }
     .titular { width: 150px; padding: 12px; }
     .titular b { font-size: 15px; }
-    .tira :global(svg) { width: 24px !important; }
   }
 </style>
 
 <script>
   const caja = document.querySelector<HTMLElement>('[data-accesos]');
   const boton = document.querySelector<HTMLButtonElement>('[data-accesos-pausa]');
-  const video = caja?.querySelector('video');
-  if (caja && boton && video) {
+  const torneo = caja?.querySelector<HTMLVideoElement>('.medio > video');
+  const tiras = [...(caja?.querySelectorAll<HTMLElement>('.tira') ?? [])];
+  if (caja && boton && torneo) {
     let pausada = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let visible = false;
+    let reloj = 0;
+    const correr = (v: HTMLVideoElement, si: boolean) => { if (!si) v.pause(); else if (v.paused) v.play().catch(() => {}); };
+    // Solo habla la maestra que tiene la tira abierta.
+    const turnos = (anda: boolean) => {
+      const anchos = tiras.map((t) => t.offsetWidth);
+      const menor = Math.min(...anchos);
+      tiras.forEach((t, i) => correr(t.querySelector('video')!, anda && anchos[i] > menor * 1.3));
+    };
     const poner = () => {
+      const anda = visible && !pausada;
       caja.classList.toggle('quieta', pausada || !visible);
       boton.setAttribute('aria-label', pausada ? 'Activar movimiento' : 'Pausar movimiento');
       boton.dataset.estado = pausada ? 'pausa' : 'marcha';
-      if (visible && !pausada) video.play().catch(() => {}); else video.pause();
+      correr(torneo, anda);
+      clearInterval(reloj);
+      turnos(anda);
+      if (anda) reloj = window.setInterval(turnos, 150, true);
     };
     boton.addEventListener('click', () => { pausada = !pausada; poner(); });
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; poner(); }).observe(caja);

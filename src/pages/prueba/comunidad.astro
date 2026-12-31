@@ -3,7 +3,10 @@ import Prueba from '../../layouts/Prueba.astro';
 import { DISCORD, escribir } from '../../lib/correo';
 import Carta from '../../components/Carta.astro';
 import Abanico from '../../components/Abanico.astro';
+import Espacio from '../../components/Espacio.astro';
+import Caldero from '../../components/Caldero.astro';
 import Gato from '../../components/Gato.astro';
+import Acceso from '../../components/Acceso.astro';
 import { getCollection } from 'astro:content';
 import { eventosPublicados } from '../../lib/eventos';
 import { readdirSync } from 'node:fs';
@@ -14,9 +17,7 @@ const paisesLista = readdirSync('public/data/ciudades').map((x) => x.replace('.j
 
 interface Puesto { nick: string; clase: string; hace?: string | null; ciudad?: string | null; pais?: string | null; foto?: string | null; enlace?: string | null; productos?: { nombre: string; precio?: string | null; foto?: string | null }[] | null; }
 const autoras = await getCollection('autoras');
-const directora = (id: string) => autoras.find((a) => a.id === id)!.data;
-// Las directoras con foto; cuando haya fotos de las demás, entran solas al giro.
-const abanico = ['ana-maria', 'alejandra', 'gabriela', 'alejabeta', 'ichimon'].map(directora).filter((a) => a.foto);
+const maestras = ['alejabeta', 'ichimon', 'alejandra', 'ana-maria', 'gabriela'].map((id) => ({ id, a: autoras.find((x) => x.id === id)!.data })).map(({ id, a }) => ({ id, nick: a.usuario ?? a.nombre }));
 const cartas = (await getCollection('cartas')).map((c) => c.data).filter((c) => c.aprobada);
 const ejemplo = ['[PRODUCTO O SERVICIO 1]', '[PRODUCTO O SERVICIO 2]', '[PRODUCTO O SERVICIO 3]'].map((nombre) => ({ nombre, precio: '[$ PRECIO]', foto: null }));
 const mazo: Puesto[] = cartas.length > 0 ? cartas : [
@@ -34,15 +35,17 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
 {/* Niveles: visitante (sin cuenta), polilla (con cuenta), bruja (verificada en el Discord), maestra (las directoras).
     Prototipo: el nivel se elige en la barra de prueba. Con el login real vendrá del rol de Discord y lo tiene que comprobar el servidor. */}
 <Prueba title="Comunidad" description="Saca tu carta de bruja, vota lo que hacemos y encuentra creadoras, cosplayers y tiendas del aquelarre.">
-  <section id="entrada" class="wrap row" data-para="visitante" style="gap: 48px; padding-top: 64px; padding-bottom: 72px; align-items: center">
-    <div style="flex: 3 1 440px; max-width: 620px">
-      <div data-pantalla="puerta" class="pila">
+  <section id="entrada" class="wrap espacio" data-para="visitante">
+    <Espacio />
+    <div class="frente">
+      <div data-pantalla="puerta" class="pila puerta-centro">
         <p class="kicker">Comunidad</p>
         <h1 class="titulo">Hay puesto en el caldero</h1>
         <p class="grande">Para pasar necesitas una cuenta.</p>
-        <div class="chips" style="gap: 12px"><button type="button" class="btn dark" data-abrir-cuenta="nueva">Crear mi cuenta</button><button type="button" class="btn" data-abrir-cuenta="entrar">Iniciar sesión</button></div>
+        <div class="box casilla"><Acceso nueva /></div>
       </div>
 
+      {/* EN ESPERA: Google, correo y el formulario de datos. Hoy se entra solo con Discord (components/Entrar.astro). */}
       <div data-pantalla="caminos" class="pila" hidden>
         <h2 class="sec" tabindex="-1" data-titulo-cuenta>Crea tu cuenta</h2>
         <div class="caminos">
@@ -93,9 +96,6 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
         <p style="margin: 0; font-size: 14px">Listado de ciudades: <a href="https://www.geonames.org/" style="color: inherit">GeoNames</a></p>
       </form>
     </div>
-    <div style="flex: 2 1 320px; min-width: 0">
-      <Abanico tam="puerta" cartas={abanico.map((a) => ({ nick: a.usuario ?? a.nombre, clase: 'Bruja Maestra', hace: a.rol, lugar: 'Aquelarre', foto: a.foto }))} />
-    </div>
   </section>
 
   <div data-para="polilla bruja maestra" hidden>
@@ -143,6 +143,8 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
       </div>
     </div>
   </section>
+
+  <section data-vista="caldero" class="wrap" hidden style="padding-top: 48px; padding-bottom: 72px"><Caldero maestras={maestras} deEjemplo={cartas.length === 0} puestos={mazo.map((c, i) => ({ id: `puesto-${i}`, nick: c.nick, clase: c.clase, hace: c.hace, lugar: lugar(c), foto: c.foto, vende: (c.productos ?? []).map((x) => x.nombre) }))} /></section>
 
   <section id="revisar" data-vista="revisar" class="wrap" hidden aria-labelledby="h-revisar" style="padding-top: 48px; padding-bottom: 72px">
     <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
@@ -205,6 +207,8 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
     <p data-vacio hidden style="margin: 0; font-size: 18px">Nadie vende eso todavía. ¿Y si eres tú?</p>
     <p style="margin: 32px 0 0"><button type="button" class="btn dark" data-puesto>Quiero mi puesto</button></p>
 
+  </section>
+  {/* Fuera de las vistas: se abren desde el mercadillo y desde el Mercado del caldero */}
     {mazo.map((c, i) => (
       <dialog id={`puesto-${i}`} aria-label={`Puesto de ${c.nick}`} data-nick={c.nick}>
         <button type="button" class="icon cerrar" data-cerrar aria-label="Cerrar">
@@ -232,7 +236,6 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
         </div>
       </dialog>
     ))}
-  </section>
 
   <section data-vista="votar" class="wrap" hidden style="padding-top: 48px; padding-bottom: 72px">
     <button type="button" class="enlace" data-ir="comunidad">← Volver al tablero</button>
@@ -280,6 +283,8 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
           <div class="campos">
             <label>Nick<input id="p-nick" maxlength="16" required autocomplete="off" /></label>
             <label>Tu frase<input id="p-frase" maxlength="60" autocomplete="off" placeholder="Una más y ya. Mentira." /></label>
+            <label>País<select id="p-pais"><option value="">Elige tu país</option><option value="CO">Colombia</option><optgroup label="Todos los países">{paisesLista.filter(([c]) => c !== 'CO').map(([c, n]) => <option value={c}>{n}</option>)}</optgroup></select></label>
+            <label>Ciudad<select id="p-ciudad-lista" disabled><option value="">Primero elige el país</option></select></label>
           </div>
           <div><p class="sub" id="l-imagen">Imagen</p><div class="chips" role="radiogroup" aria-labelledby="l-imagen">
             <label class="ficha-op"><input type="radio" name="imagen" value="gato" checked />El gato</label>
@@ -317,6 +322,7 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
         </div>
 
         <div class="chips" style="align-items: center"><button type="submit" class="btn dark">Guardar</button><span data-guardado role="status"></span></div>
+        <p style="margin: 0; font-size: 14px">Listado de ciudades: <a href="https://www.geonames.org/" style="color: inherit">GeoNames</a></p>
       </form>
     </div>
   </section>
@@ -328,9 +334,9 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
     </button>
     <h3 id="h-cerrado" style="padding-right: 56px">Esto es cosa de brujas</h3>
     <div data-para="polilla" hidden>
-      <p>Conecta tu Discord y miramos si ya tienes el rol de bruja en el servidor del aquelarre.</p>
+      <p>Miramos si ya tienes el rol de bruja en el Discord del aquelarre.</p>
       <p>Siendo bruja abres los puestos, pides el tuyo y votas el próximo plan.</p>
-      <button type="button" class="btn dark" data-conectar>Conectar mi Discord</button>
+      <button type="button" class="btn dark" data-conectar>Revisar mi rol</button>
     </div>
     <div data-para="bruja maestra" hidden>
         <p>Mándanos un correo con lo que haces o vendes y, si puedes, adjunta tres fotos con precio.</p>
@@ -347,7 +353,10 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
       <p>Aquí Discord pediría permiso. Como es una prueba, elige qué encontraría la web:</p>
       <div class="respuestas"><button type="button" data-ver="fuera">No está en el servidor</button><button type="button" data-ver="sinrol">Está, pero sin el rol</button><button type="button" data-ver="conrol">Está y tiene el rol</button></div>
     </div>
-    <div data-caso="fuera" hidden><p>Únete al servidor, pide que te verifiquen y vuelve. Tu carta te espera aquí.</p><a class="btn dark" href={DISCORD} target="_blank" rel="noopener">Unirme al Discord</a></div>
+    <div data-caso="espera" hidden><p>Un momento…</p></div>
+    <div data-caso="falla" hidden><p>Tu cuenta está bien, el problema es nuestro. Inténtalo en un rato.</p><button type="button" class="btn dark" data-conectar>Revisar otra vez</button></div>
+    <div data-caso="conecta" hidden><p>Entraste con tu correo. Conecta tu Discord y miramos si ya tienes el rol de bruja.</p><button type="button" class="btn dark" data-sumar-discord>Conectar mi Discord</button></div>
+    <div data-caso="fuera" hidden><p>Únete al servidor, pide que te verifiquen y vuelve. Tu carta te espera aquí.</p><a class="btn dark" href={DISCORD} target="_blank" rel="noopener">Unirme al Discord</a> <button type="button" class="btn" data-conectar>Ya me uní</button></div>
     <div data-caso="sinrol" hidden><p>Ya estás en el servidor. Falta que una de nosotras te verifique: [CÓMO SE PIDE].</p><button type="button" class="btn dark" data-conectar>Revisar otra vez</button></div>
   </dialog>
 
@@ -377,6 +386,16 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
 <style>
   h3 { margin: 0 0 18px; font-family: var(--f-texto); font-size: 26px; line-height: 1.25; }
   h3:focus { outline: none; }
+  .puerta-centro { align-items: center; gap: 14px; text-align: center; }
+  .puerta-centro .titulo { font-size: clamp(34px, 4.6vw, 62px); }
+  /* La entrada es un cielo, igual de día y de noche */
+  .espacio { --bg: var(--tinta); --ink: #fff; --titulo: var(--lilac); --muted: var(--mist); --linea: var(--lilac); --superficie: transparent; --btn: var(--lilac); --btn-txt: var(--tinta); position: relative; min-height: min(820px, 100vh); padding-top: 64px; padding-bottom: 88px; display: grid; align-items: center; background: var(--tinta); color: var(--ink); }
+  .frente { position: relative; min-width: 0; }
+  .casilla { width: min(100%, 460px); margin-top: 18px; padding: 28px; border-radius: 22px; background: var(--tinta); box-shadow: 0 0 70px rgb(218 163 255 / .28); animation: flotar 7s ease-in-out infinite alternate; }
+  .casilla:focus-within, .casilla:hover { animation-play-state: paused; }
+  @keyframes flotar { to { transform: translateY(-10px); } }
+  @media (max-width: 1000px) { .espacio { padding-top: 160px; padding-bottom: 190px; } }
+  @media (prefers-reduced-motion: reduce) { .casilla { animation: none; } }
   .pila { display: flex; flex-direction: column; gap: 22px; }
   .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px 14px; }
   .campos label { min-width: 0; }
@@ -449,6 +468,8 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
   .busca { align-self: flex-start; margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--btn); color: var(--btn-txt); font-weight: 600; }
   .lista { margin: 0; padding-left: 20px; font-size: 18px; }
   .mia :global(.con-foto .arte)::after { content: '[FOTO DE DISCORD]'; align-self: center; font-size: 14px; font-weight: 600; }
+  .mia :global(.foto-real .arte) { background: var(--foto) center / cover; }
+  .mia :global(.foto-real .arte)::after { content: none; }
   .mia :global(.con-foto .arte svg) { display: none; }
   [data-para][hidden] { display: none; }
   .revisar { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -506,6 +527,7 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
 </style>
 
 <script>
+  import { alCambiar, conectarDiscord, guardarPerfil, leerPerfil, miNivel } from '../../lib/cuenta';
   // Test «¿Qué bruja gamer eres?»: cada respuesta suma a un tipo; en empate gana la última elegida.
   type T = 'fuego' | 'luna' | 'caldero' | 'grimorio';
   const tipos: Record<T, [string, string, string]> = {
@@ -533,13 +555,15 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
 
   type Nivel = 'visitante' | 'polilla' | 'bruja' | 'maestra';
   let nivel: Nivel = 'visitante';
+  let nivelReal: Nivel = 'visitante'; // el que confirmó el servidor; «nivel» puede ser uno simulado con «Ver como»
+  let dentro = false;
   const esBruja = () => nivel === 'bruja' || nivel === 'maestra';
   const cerrado = $<HTMLDialogElement>('#cerrado');
   const saludos: Record<Nivel, [string, string]> = {
     visitante: ['', ''],
-    polilla: ['Hola, polilla', 'Viste la luz y llegaste. Saca tu carta y conecta tu Discord para volverte bruja.'],
+    polilla: ['Hola, polilla', 'Viste la luz y llegaste. Saca tu carta y pide que te verifiquen en el Discord para volverte bruja.'],
     bruja: ['Hola, bruja', 'Tu puesto está calientito. Vota el próximo plan y date una vuelta por el mercadillo.'],
-    maestra: ['Hola, Bruja Maestra', 'El caldero te espera, y hay puestos por revisar.'],
+    maestra: ['Hola, Bruja Maestra', 'El grimorio te espera, y hay puestos por revisar.'],
   };
   const estados: Record<Nivel, string> = {
     visitante: '',
@@ -575,7 +599,12 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
     setTimeout(() => mias.forEach((m) => m.classList.remove('enciende')), 1200);
     $<HTMLFieldSetElement>('[data-de-bruja]').disabled = !esBruja();
     document.querySelectorAll('#perfil, .tablero').forEach((e) => e.classList.toggle('sin-sellos', !esBruja()));
-    if (n === 'visitante' || (n !== 'maestra' && !$('#revisar').hidden)) vista('comunidad', false);
+    // Maestra abre en el grimorio («caldero» por dentro); las demás, en el tablero de Comunidad.
+    const abierta = document.querySelector<HTMLElement>('[data-vista]:not([hidden])')!.dataset.vista!;
+    if (n === 'visitante' || ['comunidad', 'caldero'].includes(abierta) || (n !== 'maestra' && abierta === 'revisar')) vista('comunidad', false);
+    if (n === 'maestra') document.dispatchEvent(new CustomEvent('aql-caldero', { detail: nivelReal === 'maestra' }));
+    // «Ver como» es de las maestras. Sin cuenta también se ve mientras la web esté en prueba.
+    $('.ver-como').hidden = dentro && nivelReal !== 'maestra';
     nombrar();
   };
   document.querySelectorAll<HTMLElement>('[data-nivel]').forEach((b) => b.addEventListener('click', () => ponerNivel(b.dataset.nivel as Nivel)));
@@ -589,11 +618,11 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
   const revision = $<HTMLDialogElement>('#revision');
   const caso = (c: string) => {
     revision.querySelectorAll<HTMLElement>('[data-caso]').forEach((e) => { e.hidden = e.dataset.caso !== c; });
-    $('#h-revision').textContent = { elige: 'Revisando tu Discord', fuera: 'Todavía no estás en el servidor', sinrol: 'Casi bruja' }[c]!;
+    $('#h-revision').textContent = { elige: 'Revisando tu Discord', espera: 'Revisando tu Discord', falla: 'No pudimos revisar tu Discord', conecta: 'Conecta tu Discord', fuera: 'Todavía no estás en el servidor', sinrol: 'Casi bruja' }[c]!;
     if (!revision.open) revision.showModal();
     $('#h-revision').focus();
   };
-  document.querySelectorAll('[data-conectar]').forEach((b) => b.addEventListener('click', () => { cerrado.close(); caso('elige'); }));
+  document.querySelectorAll('[data-conectar]').forEach((b) => b.addEventListener('click', () => { cerrado.close(); if (dentro) revisar(true); else caso('elige'); }));
   document.querySelectorAll<HTMLElement>('[data-ver]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.ver !== 'conrol') return caso(b.dataset.ver!);
     revision.close(); ponerNivel('bruja'); scrollTo(0, 0);
@@ -631,20 +660,23 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
   $('[data-pantalla="cuenta"]').addEventListener('submit', (e) => { e.preventDefault(); $<HTMLInputElement>('#e-clave').value = ''; seguir(); });
   $('[data-atras]').addEventListener('click', () => pantalla('cuenta'));
   // País → ciudades: primero las más grandes y luego todas en orden alfabético.
-  $<HTMLSelectElement>('#e-pais').addEventListener('change', async (e) => {
-    const pais = (e.target as HTMLSelectElement).value;
-    const sel = $<HTMLSelectElement>('#e-ciudad');
+  async function ponerCiudades(idPais: string, idCiudad: string, elegida = '') {
+    const pais = $<HTMLSelectElement>(idPais).value;
+    const sel = $<HTMLSelectElement>(idCiudad);
     sel.disabled = true;
     sel.replaceChildren(new Option(pais ? 'Cargando…' : 'Primero elige el país', ''));
     if (!pais) return;
     let lista: string[] = [];
     try { lista = await (await fetch(`/data/ciudades/${pais}.json`)).json(); } catch { /* queda la opción de «no está en la lista» */ }
-    if ($<HTMLSelectElement>('#e-pais').value !== pais) return;
+    if ($<HTMLSelectElement>(idPais).value !== pais) return;
     const grupo = (label: string, xs: string[]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...xs.map((x) => new Option(x, x))); return g; };
     const orden = (xs: string[]) => [...xs].sort((a, b) => a.localeCompare(b, 'es'));
     sel.replaceChildren(new Option('Elige tu ciudad', ''), ...(lista.length > 20 ? [grupo('Las más grandes', lista.slice(0, 8)), grupo('Todas', orden(lista.slice(8)))] : orden(lista).map((x) => new Option(x, x))), new Option('No está en la lista', 'otra'));
+    if (elegida && ![...sel.options].some((o) => o.value === elegida)) sel.add(new Option(elegida, elegida));
+    sel.value = elegida;
     sel.disabled = false;
-  });
+  }
+  $('#e-pais').addEventListener('change', () => ponerCiudades('#e-pais', '#e-ciudad'));
   $('[data-pantalla="datos"]').addEventListener('submit', (e) => {
     e.preventDefault();
     const pais = $<HTMLSelectElement>('#e-pais').selectedOptions[0].textContent!;
@@ -667,6 +699,23 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
     $('[data-pendientes]').textContent = String(document.querySelectorAll('[data-decide]').length / 2);
   }));
   ponerNivel('visitante');
+  // Entrada real: llega como polilla y el servidor confirma si es bruja o maestra por su rol de Discord.
+  // Aquí solo cambia lo que se ve. Los datos privados se protegen aparte, con las reglas de la base.
+  let cargado = false;
+  let foto: string | null = null;
+  let conDiscord = false;
+  $('[data-sumar-discord]').addEventListener('click', async () => { try { await conectarDiscord(); } catch { caso('falla'); } });
+  async function revisar(conVentana: boolean) {
+    if (!conDiscord) { if (conVentana) caso('conecta'); return; }
+    if (conVentana) caso('espera');
+    try {
+      const r = await miNivel();
+      if (!dentro) return;
+      if (r.nivel !== nivelReal || conVentana) { nivelReal = r.nivel; ponerNivel(r.nivel); }
+      if (!conVentana || !revision.open) return;
+      if (r.nivel === 'polilla') caso(r.enServidor ? 'sinrol' : 'fuera'); else revision.close();
+    } catch { if (conVentana && revision.open) caso('falla'); }
+  }
 
   const pintar = (foco = true) => {
     const i = elegidas.length;
@@ -679,6 +728,7 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
       const [nombre, desc, corta] = tipos[gana];
       $('[data-desc]').textContent = desc;
       tipo = nombre; nombrar(); if (!val('#p-frase')) carta('hace', corta); fraseTest = corta;
+      if (dentro && cargado && val('#p-nick')) guardar();
       $('[data-boton-test]').textContent = 'Repetir el test';
       $('[data-tipo]').focus();
       return;
@@ -697,6 +747,7 @@ const lugar = (c: { ciudad?: string | null; pais?: string | null }) => [c.ciudad
   $('[data-otra]').addEventListener('click', () => { elegidas = []; tipo = ''; carta('clase', '¿Qué bruja eres?'); fraseTest = FRASE; if (!val('#p-frase')) carta('hace', FRASE); pintar(); });
   // Mi perfil: cada cambio se ve al momento en la carta. Nada se guarda todavía.
   function vista(v: string, foco = true) {
+    if (v === 'comunidad' && nivel === 'maestra') v = 'caldero';
     document.querySelectorAll<HTMLElement>('[data-vista]').forEach((e) => { e.hidden = e.dataset.vista !== v; });
     if (!foco) return;
     scrollTo(0, 0);
@@ -708,17 +759,89 @@ $(`[data-vista="${v}"] [tabindex="-1"]`).focus({ preventScroll: true });
   document.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => b.addEventListener('click', () => vista(b.dataset.ir!)));
   const perfil = $<HTMLFormElement>('[data-perfil]');
   const marcado = (n: string) => perfil.querySelector<HTMLInputElement>(`[name="${n}"]:checked`)!.value;
-  perfil.addEventListener('input', () => {
-    $('[data-guardado]').textContent = '';
+  const pintarPerfil = () => {
     carta('nick', val('#p-nick') || 'Tu nick');
     carta('hace', val('#p-frase') || fraseTest);
     ponerLugar();
     if (color) mias.forEach((m) => m.classList.remove(color));
     color = marcado('color');
-    if (color) mias.forEach((m) => m.classList.add(color));
-    mias.forEach((m) => m.classList.toggle('con-foto', marcado('imagen') === 'discord'));
-  });
-  perfil.addEventListener('submit', (e) => { e.preventDefault(); $('[data-guardado]').textContent = 'Listo. (Es una prueba: al recargar se pierde.)'; });
+    const conFoto = marcado('imagen') === 'discord';
+    mias.forEach((m) => {
+      if (color) m.classList.add(color);
+      m.classList.toggle('con-foto', conFoto);
+      m.classList.toggle('foto-real', conFoto && !!foto);
+      if (foto) m.style.setProperty('--foto', `url("${new URL(foto).href}")`); else m.style.removeProperty('--foto');
+    });
+  };
+  const leerSitio = () => {
+    const p = $<HTMLSelectElement>('#p-pais'), c = $<HTMLSelectElement>('#p-ciudad-lista').value;
+    sitio = { ciudad: c === 'otra' ? '' : c, pais: p.value ? p.selectedOptions[0].textContent! : 'Tu país' };
+  };
+  $('#p-pais').addEventListener('change', async () => { await ponerCiudades('#p-pais', '#p-ciudad-lista'); leerSitio(); ponerLugar(); });
+  perfil.addEventListener('input', () => { $('[data-guardado]').textContent = ''; leerSitio(); pintarPerfil(); });
+
+  const ponerTipo = (t: T | '') => {
+    tipo = t ? tipos[t][0] : '';
+    fraseTest = t ? tipos[t][2] : FRASE;
+    $('[data-boton-test]').textContent = t ? 'Repetir el test' : textoTest;
+    if (t) nombrar(); else carta('clase', '¿Qué bruja eres?');
+  };
+  const textoTest = $('[data-boton-test]').textContent;
+  const red = (n: string) => perfil.querySelector<HTMLInputElement>(`[data-red="${n}"]`)!;
+  const juegosForm = [...perfil.querySelectorAll<HTMLInputElement>('[data-juego]')];
+  const marcar = (n: string, v: string) => { perfil.querySelector<HTMLInputElement>(`[name="${n}"][value="${v}"]`)!.checked = true; };
+  function limpiarPerfil(nick: string) {
+    cargado = false;
+    perfil.reset();
+    $<HTMLInputElement>('#p-nick').value = nick.slice(0, 16);
+    ponerCiudades('#p-pais', '#p-ciudad-lista');
+    $('[data-guardado]').textContent = '';
+    ponerTipo(''); leerSitio(); pintarPerfil();
+  }
+  async function cargarPerfil() {
+    try {
+      const d = await leerPerfil();
+      if (!dentro) return;
+      if (d) {
+        $<HTMLInputElement>('#p-nick').value = d.nick;
+        $<HTMLInputElement>('#p-frase').value = d.frase;
+        marcar('imagen', d.imagen); marcar('color', d.color);
+        $<HTMLInputElement>('#p-ciudad').checked = d.mostrar_ciudad;
+        $<HTMLInputElement>('#p-busco').checked = d.busca_grupo;
+        juegosForm.forEach((x, i) => { x.value = d.juegos[i] ?? ''; });
+        red('Twitch').value = d.twitch; red('TikTok').value = d.tiktok; red('Instagram').value = d.instagram;
+        $<HTMLSelectElement>('#p-pais').value = d.pais;
+        ponerTipo(d.tipo as T | '');
+        await ponerCiudades('#p-pais', '#p-ciudad-lista', d.ciudad);
+        leerSitio(); pintarPerfil();
+      }
+      cargado = true;
+    } catch { if (dentro) $('[data-guardado]').textContent = 'No pudimos cargar tu perfil. Recarga la página para intentarlo otra vez.'; }
+  }
+  // No se guarda sin haber cargado antes, para no borrar con campos vacíos lo que ya estaba.
+  async function guardar() {
+    const aviso = $('[data-guardado]');
+    if (!dentro) { aviso.textContent = 'Listo. (Es una prueba: al recargar se pierde.)'; return; }
+    if (!cargado) { aviso.textContent = 'Tu perfil no ha cargado. Recarga la página e inténtalo otra vez.'; return; }
+    const redes = ['Twitch', 'TikTok', 'Instagram'].map((n) => red(n).value.trim().replace(/^@/, ''));
+    if (redes.some((r) => !/^[\w.]*$/.test(r))) { aviso.textContent = 'En las redes va solo tu usuario, sin enlaces ni espacios.'; return; }
+    aviso.textContent = 'Guardando…';
+    const c = $<HTMLSelectElement>('#p-ciudad-lista').value;
+    try {
+      await guardarPerfil({
+        nick: val('#p-nick'), frase: val('#p-frase'), imagen: marcado('imagen'), color: marcado('color'),
+        tipo: (Object.keys(tipos) as T[]).find((t) => tipos[t][0] === tipo) ?? '',
+        pais: $<HTMLSelectElement>('#p-pais').value, ciudad: c === 'otra' ? '' : c, mostrar_ciudad: $<HTMLInputElement>('#p-ciudad').checked,
+        juegos: juegosForm.map((x) => x.value.trim()).filter(Boolean), busca_grupo: $<HTMLInputElement>('#p-busco').checked,
+        twitch: redes[0], tiktok: redes[1], instagram: redes[2],
+      });
+      aviso.textContent = 'Guardado.';
+    } catch { aviso.textContent = 'No se pudo guardar. Inténtalo otra vez.'; }
+  }
+  perfil.addEventListener('submit', (e) => { e.preventDefault(); if (val('#p-nick')) guardar(); else $('[data-guardado]').textContent = 'Escribe tu nick.'; });
+  // «Mi perfil» del encabezado llega con #perfil.
+  function irAlPerfil() { if (dentro && location.hash === '#perfil') { history.replaceState(null, '', location.pathname); vista('perfil'); } }
+  addEventListener('hashchange', irAlPerfil);
   const urls: Record<string, string> = { Twitch: 'https://www.twitch.tv/', TikTok: 'https://www.tiktok.com/@', Instagram: 'https://www.instagram.com/' };
   $('[data-publico]').addEventListener('click', () => {
     const ver = (x: string, si: boolean) => { $(x).hidden = !si; return si; };
@@ -763,7 +886,7 @@ $(`[data-vista="${v}"] [tabindex="-1"]`).focus({ preventScroll: true });
   buscar.addEventListener('input', filtrar);
   document.querySelectorAll<HTMLButtonElement>('[data-abrir]').forEach((b) =>
     b.addEventListener('click', () => (esBruja() ? (document.getElementById(b.dataset.abrir!) as HTMLDialogElement) : cerrado).showModal()));
-  document.querySelectorAll('dialog').forEach((d) => {
+  document.querySelectorAll('main dialog:not([data-caldero] dialog)').forEach((d) => {
     d.querySelector('[data-cerrar]')!.addEventListener('click', () => d.close());
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     const quiero = [...d.querySelectorAll<HTMLButtonElement>('[data-quiero]')];
@@ -775,5 +898,18 @@ $(`[data-vista="${v}"] [tabindex="-1"]`).focus({ preventScroll: true });
       try { await navigator.clipboard.writeText(texto); aviso.textContent = 'Mensaje copiado. Pégalo en su chat.'; }
       catch { aviso.textContent = texto; }
     });
+  });
+  alCambiar((p) => {
+    if (!!p === dentro) return;
+    dentro = !!p;
+    nivelReal = p ? 'polilla' : 'visitante';
+    ponerNivel(nivelReal);
+    foto = p?.foto ?? null;
+    conDiscord = !!p?.conDiscord;
+    $('[name="imagen"][value="discord"]').parentElement!.hidden = !!p && !foto;
+    limpiarPerfil(p?.nick ?? '');
+    if (!p) return;
+    irAlPerfil();
+    setTimeout(() => { revisar(false); cargarPerfil(); });
   });
 </script>

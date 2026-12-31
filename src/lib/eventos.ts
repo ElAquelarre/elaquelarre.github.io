@@ -18,3 +18,9 @@ export function mesAnio(e: Evento): string {
 export function dondeFue(e: Evento): string {
   return [e.data.lugar, e.data.ciudad].filter(Boolean).join(', ');
 }
+
+/** Primero los destacados en su puesto (1, 2, 3); después los demás, del más reciente al más viejo. Los que no tienen foto van al final. */
+export function destacadosPrimero(eventos: Evento[]): Evento[] {
+  const puesto = (e: Evento) => e.data.destacado ?? (e.data.portada ? 100 : 200);
+  return [...eventos].sort((a, b) => puesto(a) - puesto(b) || b.data.fecha.getTime() - a.data.fecha.getTime());
+}

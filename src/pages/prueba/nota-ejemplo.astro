@@ -1,4 +1,5 @@
 ---
+import Comentarios from '../../components/Comentarios.astro';
 import Prueba from '../../layouts/Prueba.astro';
 const p = '/prueba';
 ---
@@ -29,6 +30,7 @@ const p = '/prueba';
       <a class="btn" href="#">WhatsApp</a><a class="btn" href="#">X</a><a class="btn" href="#">Copiar enlace</a>
     </div>
   </article>
+  <Comentarios nota="nota-ejemplo" />
 
   <section class="wrap" aria-labelledby="h-mas" style="padding-top: 48px; padding-bottom: 64px; border-top: 1.5px solid var(--linea)">
     <h2 id="h-mas" style="margin: 0 0 24px; font-size: 28px; font-weight: 800">Sigue leyendo</h2>

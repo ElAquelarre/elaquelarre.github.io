@@ -2,46 +2,35 @@
 import Prueba from '../../layouts/Prueba.astro';
 import { escribir } from '../../lib/correo';
 import Album from '../../components/Album.astro';
-import { eventosPublicados, mesAnio, dondeFue } from '../../lib/eventos';
+import { eventosPublicados, destacadosPrimero } from '../../lib/eventos';
 
 const p = '/prueba';
-const eventos = await eventosPublicados();
-const destacado = eventos.find((e) => e.data.destacado) ?? eventos[0];
+const eventos = destacadosPrimero(await eventosPublicados());
 const filtros = ['Evento', 'Torneo', 'Activación', 'Charla', 'Contenido'];
 const plural: Record<string, string> = { Evento: 'Eventos', Torneo: 'Torneos', Activación: 'Activaciones', Charla: 'Charlas', Contenido: 'Contenido' };
 ---
 <Prueba title="Lo que hemos hecho">
-  <section class="wrap" style="padding-top: 72px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 20px">
+  <section class="wrap" style="padding-top: 56px; padding-bottom: 32px; display: flex; flex-direction: column; gap: 20px">
     <p class="kicker">Pruebas de que sí salimos de la casa</p>
     <h1 class="titulo">Lo que hemos hecho</h1>
     <p style="margin: 0; font-size: 20px; line-height: 1.7; max-width: 52ch">Los eventos, torneos y charlas que hemos armado desde 2022, en línea y en persona.</p>
   </section>
 
-  {destacado && (
-    <section class="wrap row" aria-labelledby="h-dest" style="padding-top: 32px; padding-bottom: 56px; align-items: stretch">
-      <a href={`${p}/eventos/${destacado.id}/`} class="lift" style="flex: 3 1 440px; min-height: 420px; display: block">
-        {destacado.data.portada
-          ? <img src={destacado.data.portada} alt="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 16px" />
-          : <div class="ph" style="height: 100%; min-height: 420px; border-radius: 16px">FOTO DEL EVENTO DESTACADO</div>}
-      </a>
-      <div style="flex: 2 1 320px; display: flex; flex-direction: column; gap: 16px; justify-content: center">
-        <span class="meta">Destacado · {destacado.data.tipo} · {mesAnio(destacado)}</span>
-        <h2 id="h-dest" style="margin: 0; font-size: clamp(32px, 4vw, 44px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">{destacado.data.nombre}</h2>
-        <p style="margin: 0; font-size: 18px; line-height: 1.7">{dondeFue(destacado)}. {destacado.data.resumen}</p>
-        <div style="display: flex; gap: 28px; flex-wrap: wrap">
-          {destacado.data.cifra && <div><strong style="font-size: 36px">{destacado.data.cifra}</strong><p style="margin: 2px 0 0; color: var(--muted)">{destacado.data.cifraTexto}</p></div>}
-        </div>
-        <div><a class="btn dark" href={`${p}/eventos/${destacado.id}/`}>Ver el evento</a></div>
+  <section class="wrap" aria-label="Eventos" style="padding-bottom: 72px">
+    <div class="mandos">
+      <div class="chips" role="group" aria-label="Filtrar por tipo" data-tipos>
+        <button type="button" class="btn" data-f="*" aria-pressed="true">Todo</button>
+        {filtros.map((f) => <button type="button" class="btn" data-f={f} aria-pressed="false">{plural[f]}</button>)}
       </div>
-    </section>
-  )}
-
-  <section class="wrap" aria-labelledby="h-todo" style="padding-top: 56px; padding-bottom: 72px; border-top: 1.5px solid var(--linea)">
-    <h2 id="h-todo" class="sec" style="margin-bottom: 20px">El álbum</h2>
-    <div class="chips" role="group" aria-label="Filtrar por tipo" data-filtros="casos" style="margin-bottom: 28px">
-      <button type="button" class="btn" data-f="*" aria-pressed="true">Todo</button>
-      {filtros.map((f) => <button type="button" class="btn" data-f={f} aria-pressed="false">{plural[f]}</button>)}
+      <label class="orden">Ordenar
+        <select data-orden>
+          <option value="top">Destacados primero</option>
+          <option value="nuevo">Más recientes</option>
+          <option value="viejo">Desde el principio</option>
+        </select>
+      </label>
     </div>
+    <p class="oculto" aria-live="polite" data-cuantos></p>
     <Album eventos={eventos} base={p} filtrable />
   </section>
 
@@ -50,3 +39,62 @@ const plural: Record<string, string> = { Evento: 'Eventos', Torneo: 'Torneos', A
     <a class="btn" href={escribir('Tengo una idea para hacer con ustedes', 'Hola, Aquelarre.\n\nMi idea:\nQuién soy:\n')}>Cuéntanos tu idea</a>
   </section>
 </Prueba>
+
+<style>
+  .mandos { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .orden { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+  .orden select { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--linea); border-radius: 999px; background: var(--superficie); color: var(--ink); font: 600 15px/1 var(--f-texto); cursor: pointer; }
+  .orden option { background: var(--bg); color: var(--ink); }
+  .oculto { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+
+<script>
+  const album = document.querySelector<HTMLElement>('[data-album]')!;
+  const orden = document.querySelector<HTMLSelectElement>('[data-orden]')!;
+  const botones = [...document.querySelectorAll<HTMLButtonElement>('[data-tipos] button')];
+  const cuenta = document.querySelector('[data-cuantos]')!;
+  const fotos = [...album.querySelectorAll<HTMLElement>('.foto')]; // en el orden de «Destacados primero»
+  const original = fotos.map((f) => ({ estilo: f.getAttribute('style')!, estelar: f.classList.contains('estelar') }));
+
+  // Filas de tres sin huecos: si sobra una, las últimas cuatro van de a dos; si sobran dos, van a la mitad.
+  const poner = (lista: HTMLElement[]) => lista.forEach((f, i) => {
+    const n = lista.length, sobra = n % 3;
+    const mitad = sobra === 2 ? 2 : sobra === 1 && n > 1 ? 4 : 0;
+    f.style.setProperty('--c', String(i >= n - mitad ? 3 : 2));
+    f.style.setProperty('--cm', n % 2 && i === 0 ? '2' : '1');
+  });
+
+  const pintar = () => {
+    const tipo = botones.find((b) => b.getAttribute('aria-pressed') === 'true')!.dataset.f!;
+    const modo = orden.value, porFecha = modo !== 'top', todo = !porFecha && tipo === '*';
+    const ver = fotos.filter((f) => tipo === '*' || f.dataset.tag === tipo);
+    album.querySelectorAll('.anio').forEach((h) => h.remove());
+    album.classList.toggle('por-fecha', porFecha);
+    fotos.forEach((f, i) => {
+      f.hidden = !ver.includes(f);
+      f.setAttribute('style', original[i].estilo);
+      f.classList.toggle('estelar', todo && original[i].estelar);
+    });
+    if (porFecha) {
+      ver.sort((a, b) => a.dataset.fecha!.localeCompare(b.dataset.fecha!) * (modo === 'viejo' ? 1 : -1));
+      [...new Set(ver.map((f) => f.dataset.fecha!.slice(0, 4)))].forEach((anio) => {
+        const delAnio = ver.filter((f) => f.dataset.fecha!.startsWith(anio));
+        const h = document.createElement('h2');
+        h.className = 'anio'; h.textContent = anio;
+        poner(delAnio);
+        album.append(h, ...delAnio);
+      });
+    } else {
+      album.append(...fotos);
+      if (!todo) poner(ver);
+    }
+    cuenta.textContent = `${ver.length} ${ver.length === 1 ? 'evento' : 'eventos'}`;
+  };
+  botones.forEach((b) => b.addEventListener('click', () => {
+    botones.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    pintar();
+  }));
+  orden.addEventListener('change', pintar);
+  // Al volver atrás, el navegador recuerda el orden elegido.
+  if (orden.value !== 'top') pintar();
+</script>

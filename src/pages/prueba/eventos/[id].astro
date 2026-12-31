@@ -1,6 +1,8 @@
 ---
 import Prueba from '../../../layouts/Prueba.astro';
 import { escribir } from '../../../lib/correo';
+import Videos from '../../../components/Videos.astro';
+import Galeria from '../../../components/Galeria.astro';
 import Album from '../../../components/Album.astro';
 import { render } from 'astro:content';
 import { eventosPublicados, mesAnio, dondeFue, type Evento } from '../../../lib/eventos';
@@ -14,32 +16,81 @@ const { evento } = Astro.props as { evento: Evento };
 const { Content } = await render(evento);
 const p = '/prueba';
 const fotos = evento.data.fotos ?? [];
-const otros = (await eventosPublicados()).filter((e) => e.id !== evento.id).slice(0, 3);
+const videos = evento.data.videos ?? [];
+const otros = (await eventosPublicados()).filter((e) => e.id !== evento.id && e.data.portada).slice(0, 3);
+const { cabecera, cifra, cifraTexto } = evento.data;
+const con = evento.data.con ?? [];
+const momentos = evento.data.momentos ?? [];
+// Con uno o dos videos verticales, van a los lados del relato.
+const juntos = [1, 2].includes(videos.length) && videos.every((v) => v.vertical);
+const datos = [
+  { t: 'Cuándo', d: mesAnio(evento) },
+  { t: 'Dónde', d: dondeFue(evento) },
+  { t: cifraTexto ? cifraTexto[0].toUpperCase() + cifraTexto.slice(1) : '', d: cifra },
+  { t: 'Lo hicimos con', d: con.join(', ') },
+].filter((x) => x.t && x.d);
 // Alturas variadas para los huecos mientras no haya fotos
 const huecos = [320, 220, 260, 380, 240, 300];
 ---
 <Prueba title={evento.data.nombre}>
   <article>
-    <header class="wrap" style="padding-top: 56px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 18px">
-      <a href={`${p}/lo-que-hemos-hecho/`} style="font-size: 15px; font-weight: 600">← Lo que hemos hecho</a>
-      <span class="meta">{evento.data.tipo} · {mesAnio(evento)}</span>
-      <h1 class="titulo">{evento.data.nombre}</h1>
-      {dondeFue(evento) && <p style="margin: 0; font-size: 20px; font-weight: 600">{dondeFue(evento)}</p>}
-      {evento.data.resumen && <p style="margin: 0; font-size: 20px; line-height: 1.6; max-width: 52ch; color: var(--ink)">{evento.data.resumen}</p>}
+    <header class:list={['cab', { 'con-foto': cabecera }]}>
+      {cabecera && <img src={cabecera} alt="" fetchpriority="high" />}
+      <div class="wrap">
+        <a class="volver" href={`${p}/lo-que-hemos-hecho/`}>← Lo que hemos hecho</a>
+        <span class="meta">{evento.data.tipo}</span>
+        <h1 class="titulo">{evento.data.nombre}</h1>
+        {evento.data.resumen && <p>{evento.data.resumen}</p>}
+      </div>
     </header>
 
-    <section class="wrap" aria-label="Fotos del evento" style="padding-bottom: 48px">
-      <div class="galeria">
-        {fotos.length > 0
-          ? fotos.map((f) => <img src={f} alt="" loading="lazy" />)
-          : huecos.map((h) => <div class="ph" style={`height: ${h}px; border-radius: 14px`}>FOTO DEL EVENTO</div>)}
+    <dl class="wrap datos">
+      {datos.map((x) => <div><dt class="meta">{x.t}</dt><dd>{x.d}</dd></div>)}
+    </dl>
+
+    <section class:list={['wrap', 'relato', { juntos, dos: juntos && videos.length === 2 }]}>
+      {juntos && <div class="video"><Videos videos={videos.slice(0, 1)} /></div>}
+      <div class="texto">
+        <h2 class="sec">Qué pasó</h2>
+        <div class="cuerpo"><Content /></div>
       </div>
+      {juntos && videos.length === 2 && <div class="video"><Videos videos={videos.slice(1)} /></div>}
     </section>
 
-    <section class="wrap row" style="gap: 40px; padding-top: 48px; padding-bottom: 56px; border-top: 1.5px solid var(--linea)">
-      <h2 class="sec" style="flex: 1 1 240px">Qué pasó</h2>
-      <div class="cuerpo" style="flex: 2 1 420px; font-size: 18px; line-height: 1.7"><Content /></div>
-    </section>
+    {videos.length > 0 && !juntos && (
+      <section class="wrap bloque" aria-labelledby="h-videos">
+        <h2 id="h-videos" class="sec">Míralo</h2>
+        <Videos videos={videos} />
+      </section>
+    )}
+
+    {momentos.length > 0 && (
+      <section class="oscura" aria-labelledby="h-momentos">
+        <div class="wrap bloque">
+          <h2 id="h-momentos" class="sec">{evento.data.momentosTitulo ?? 'Los momentos'}</h2>
+          <ul class="momentos">
+            {momentos.map((m) => (
+              <li>
+                {m.media.endsWith('.mp4')
+                  ? <video src={m.media} poster={m.media.replace('.mp4', '.webp')} aria-label={m.alt} muted loop playsinline preload="none" data-clip></video>
+                  : <img src={m.media} alt={m.alt} loading="lazy" />}
+                <h3>{m.titulo}</h3>
+                <p>{m.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+
+    {(fotos.length > 0 || videos.length === 0) && (
+      <section class="wrap bloque" aria-labelledby="h-fotos">
+        <h2 id="h-fotos" class="sec">Las fotos</h2>
+        {fotos.length > 0
+          ? <Galeria fotos={fotos} nombre={evento.data.nombre} />
+          : <div class="huecos">{huecos.map((h) => <div class="ph" style={`height: ${h}px; border-radius: 14px`}>FOTO DEL EVENTO</div>)}</div>}
+      </section>
+    )}
   </article>
 
   {otros.length > 0 && (
@@ -56,8 +107,60 @@ const huecos = [320, 220, 260, 380, 240, 300];
 </Prueba>
 
 <style>
-  .galeria { columns: 3 260px; column-gap: 12px; }
-  .galeria > * { break-inside: avoid; margin-bottom: 12px; width: 100%; display: block; }
-  .galeria img { border-radius: 14px; }
-  .cuerpo :global(p) { margin: 0 0 16px; }
+  .cab .wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding-top: 56px; padding-bottom: 40px; }
+  .cab p { margin: 0; font-size: 20px; line-height: 1.6; max-width: 52ch; }
+  .volver { font-size: 15px; font-weight: 600; }
+  .con-foto { position: relative; display: flex; min-height: min(78vh, 760px); background: var(--tinta); color: #fff; isolation: isolate; }
+  .con-foto img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  /* El degradado oscurece solo donde va el texto */
+  .con-foto::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(24,24,24,.94) 0%, rgba(24,24,24,.72) 38%, rgba(24,24,24,.12) 78%, rgba(24,24,24,.45) 100%); }
+  .con-foto .wrap { width: 100%; }
+  .con-foto .volver { margin-bottom: auto; padding: 8px 14px; border-radius: 999px; background: var(--tinta); text-decoration: none; }
+  .con-foto .volver, .con-foto .meta, .con-foto p { color: #fff; }
+  .con-foto .volver:focus-visible { outline-color: #fff; }
+  .con-foto h1 { color: var(--lilac); max-width: 19ch; }
+
+  .datos { display: flex; flex-wrap: wrap; gap: 20px 56px; margin: 0; padding-top: 26px; padding-bottom: 26px; border-bottom: 1.5px solid var(--linea); }
+  .cab:not(.con-foto) + .datos { border-top: 1.5px solid var(--linea); }
+  .datos dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+
+  .bloque { padding-top: 52px; padding-bottom: 52px; }
+  .bloque > h2 { margin-bottom: 28px; }
+  .relato { display: grid; gap: 28px; padding-top: 48px; padding-bottom: 48px; }
+  .relato + .bloque { padding-top: 0; }
+  .relato h2 { margin-bottom: 20px; }
+  .cuerpo { max-width: 60ch; font-size: clamp(18px, 1.35vw, 25px); line-height: 1.7; }
+  .cuerpo :global(p) { margin: 0 0 18px; }
+  .cuerpo :global(p:last-child) { margin-bottom: 0; }
+  .juntos { --alto-v: clamp(280px, 21vw, 400px); }
+  .juntos .texto { justify-self: center; }
+  @media (min-width: 800px) {
+    .juntos { grid-template-columns: var(--alto-v) minmax(0, 1fr); gap: clamp(32px, 4vw, 72px); align-items: center; }
+    .dos .texto { grid-row: 1; grid-column: 1 / -1; justify-self: start; }
+    .dos { grid-template-columns: repeat(2, var(--alto-v)); }
+  }
+  @media (min-width: 1100px) {
+    .dos { grid-template-columns: var(--alto-v) minmax(0, 1fr) var(--alto-v); }
+    .dos .texto { grid-column: 2; justify-self: center; }
+  }
+
+  .momentos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 36px 24px; margin: 0; padding: 0; list-style: none; }
+  .momentos img, .momentos video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 30%; border-radius: 16px; margin-bottom: 16px; background: var(--soft); }
+  .momentos h3 { margin: 0 0 6px; font-size: 24px; line-height: 1.25; color: var(--titulo); }
+  .momentos p { margin: 0; max-width: 40ch; font-size: 18px; }
+
+  .huecos { columns: 3 260px; column-gap: 12px; }
+  .huecos > * { break-inside: avoid; margin-bottom: 12px; }
+  @media (max-width: 700px) { .bloque, .relato { padding-top: 48px; padding-bottom: 48px; } .con-foto { min-height: 82vh; } .datos { gap: 16px 40px; } .datos dd { font-size: 18px; } }
 </style>
+
+<script>
+  // Los clips mudos solo corren cuando se ven; con «reducir movimiento» quedan quietos en su portada.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const o = new IntersectionObserver((es) => es.forEach(({ target, isIntersecting }) => {
+      const v = target as HTMLVideoElement;
+      if (isIntersecting) v.play().catch(() => {}); else v.pause();
+    }), { threshold: 0.3 });
+    document.querySelectorAll('[data-clip]').forEach((v) => o.observe(v));
+  }
+</script>

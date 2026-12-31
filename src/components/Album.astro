@@ -7,6 +7,7 @@ import { mesAnio, dondeFue } from '../lib/eventos';
 interface Props {
   eventos: Evento[];
   base: string;
+  /** Lista completa: los destacados abren en grande y se puede filtrar y ordenar (la página pone los botones). */
   filtrable?: boolean;
 }
 const { eventos, base, filtrable = false } = Astro.props;
@@ -24,17 +25,22 @@ function anchos(n: number, patron: number[], cols: number): number[] {
   if (fila !== 0) out[n - 1] += cols - fila;
   return out;
 }
-const desk = anchos(eventos.length, [4, 2, 3, 3, 2, 2, 2, 2, 4], 6);
-const movil = anchos(eventos.length, [2, 1, 1], 2);
+// Filas de tres sin huecos: si sobra una, las últimas cuatro van de a dos; si sobran dos, van a la mitad.
+const enFilas = (n: number) => Array.from({ length: n }, (_, i) => (n === 1 ? 6 : i >= n - [0, 4, 2][n % 3] ? 3 : 2));
+const top = filtrable ? eventos.filter((e) => e.data.destacado).length : 0;
+const resto = eventos.length - top;
+const desk = [...anchos(top, [2], 6), ...enFilas(resto)];
+const movil = !filtrable ? anchos(eventos.length, [2, 1, 1], 2) : [...anchos(top, [2], 2), ...Array.from({ length: resto }, (_, i) => (resto % 2 && i === 0 ? 2 : 1))];
+if (!filtrable) desk.splice(0, desk.length, ...anchos(eventos.length, [4, 2, 3, 3, 2, 2, 2, 2, 4], 6));
 ---
-<div class="album">
+<div class="album" data-album={filtrable ? '' : undefined}>
   {eventos.map((e, i) => (
     <a
-      class={`foto${i === 0 ? ' primera' : ''}`}
+      class:list={['foto', { primera: i === 0, estelar: i < top }]}
       style={`--c: ${desk[i]}; --cm: ${movil[i]}`}
       href={`${base}/eventos/${e.id}/`}
-      data-grupo={filtrable ? 'casos' : undefined}
       data-tag={filtrable ? e.data.tipo : undefined}
+      data-fecha={filtrable ? e.data.fecha.toISOString().slice(0, 10) : undefined}
     >
       {e.data.portada
         ? <img src={e.data.portada} alt="" loading="lazy" />
@@ -58,6 +64,15 @@ const movil = anchos(eventos.length, [2, 1, 1], 2);
   .foto .pie .donde { font-size: 14px; color: #E6E6E6; }
   .foto:hover .pie, .foto:focus-visible .pie { opacity: 1; transform: none; }
   .foto:hover img, .foto:hover .vacia { transform: scale(1.04); }
+  /* Destacados: más altos y con el nombre siempre a la vista */
+  .estelar { grid-row: span 3; }
+  .estelar .pie { opacity: 1; transform: none; padding-top: 90px; }
+  .estelar .pie strong { font-size: 24px; }
+  .album :global(.anio) { grid-column: 1 / -1; grid-row: span 1; align-self: end; margin: 0; font-size: clamp(28px, 3.4vw, 42px); line-height: 1; }
+  .album.por-fecha { grid-auto-rows: auto; }
+  .album.por-fecha .foto { height: 270px; }
+  .album.por-fecha .pie { opacity: 1; transform: none; }
+  .album.por-fecha :global(.anio:not(:first-child)) { margin-top: 28px; }
   .foto:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   /* En pantallas táctiles no hay mouse: el nombre se ve siempre */
   @media (hover: none) { .foto .pie { opacity: 1; transform: none; } }
@@ -65,6 +80,8 @@ const movil = anchos(eventos.length, [2, 1, 1], 2);
     .album { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 110px; gap: 8px; }
     .foto, .foto.primera { grid-column: span var(--cm); grid-row: span 2; }
     .foto .pie strong { font-size: 17px; }
+    .estelar .pie strong { font-size: 21px; }
+    .album.por-fecha .foto { height: 220px; }
   }
   @media (prefers-reduced-motion: reduce) { .foto img, .foto .vacia, .foto .pie { transition: none; } }
 </style>

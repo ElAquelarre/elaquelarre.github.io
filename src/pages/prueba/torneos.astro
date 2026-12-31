@@ -8,7 +8,7 @@ const p = '/prueba';
 const torneos = (await eventosPublicados()).filter((e) => e.data.tipo === 'Torneo');
 // Lo que se sabe de cada torneo por las transmisiones del canal de Aquelarre. Los que no están aquí salen solo con su ficha.
 const extra: Record<string, { juego: string; edicion: string; dato: string; clip?: string; final?: string }> = {
-  'torneo-comunitario-lol-aram': { juego: 'League of Legends', edicion: 'Torneo comunitario ARAM', dato: 'Más por jugar juntas que por el ranking.' },
+  'torneo-comunitario-lol-aram': { juego: 'League of Legends', edicion: 'Duo Arcano, torneo comunitario', dato: 'ARAM en duplas, más por jugar juntas que por el ranking.' },
   'torneo-lol-2024': { juego: 'League of Legends', edicion: 'Aquelarre Tournament', dato: 'Ocho equipos. Final: Celestius contra Quartzus.', clip: '/media/torneo-lol-2024.mp4', final: 'https://www.youtube.com/watch?v=93MzwpH2M4M' },
   'torneo-valorant-2023': { juego: 'Valorant', edicion: 'Aquelarre Tournament, segunda edición', dato: 'Ocho equipos con nombre de planeta. Final: Urano contra Mercurio.', clip: '/media/torneo-valorant-2023.mp4', final: 'https://www.youtube.com/watch?v=QwZjqKLb9SY' },
   'torneo-valorant-2022': { juego: 'Valorant', edicion: 'Aquelarre Tournament, primera edición', dato: 'El torneo con el que empezó todo.' },

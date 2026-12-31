@@ -1,0 +1,140 @@
+---
+// Carta que se abre: vuela desde su lugar al centro, se da la vuelta y muestra el reverso.
+// La abre el botón [data-voltear="<id>"], que va dentro del mismo [data-carta] que la carta.
+interface Props { id: string; nick: string; numero: string; rol?: string | null; enlace?: string | null; datos: { t: string; d: string }[] }
+const { id, nick, numero, rol, enlace, datos } = Astro.props;
+const estrella = 'M10 0c.7 6 3.3 9.3 10 10-6.7.7-9.3 4-10 10-.7-6-3.3-9.3-10-10C6.7 9.3 9.3 6 10 0Z';
+---
+<dialog class="vuelta" data-reverso={id} aria-label={`Carta de ${nick}`}>
+  <div class="escena">
+    <div class="giro" data-giro>
+      <div class="cara frente" data-frente aria-hidden="true"></div>
+      <div class="cara atras" data-atras>
+        <div class="marco">
+          <p class="numero">{numero}</p>
+          <h3 tabindex="-1">{nick}</h3>
+          {rol && <p class="rol">{rol}</p>}
+          <svg class="astro" viewBox="0 0 120 20" aria-hidden="true"><path d="M0 10h44M76 10h44" stroke="currentColor" stroke-width="1.5" /><path transform="translate(50 0)" d={estrella} fill="currentColor" /></svg>
+          <dl>{datos.map((x) => <div><dt>{x.t}</dt><dd>{x.d}</dd></div>)}</dl>
+          {enlace && <a href={enlace} target="_blank" rel="noopener">Ver su Instagram</a>}
+        </div>
+      </div>
+    </div>
+    {[[-9, 12, 30], [101, 4, 22], [104, 58, 34], [-11, 70, 20], [18, -8, 18], [92, -6, 24]].map(([x, y, s], i) => (
+      <svg class="chispa" viewBox="0 0 20 20" aria-hidden="true" style={`left: ${x}%; top: ${y}%; width: ${s}px; --i: ${i}`}><path d={estrella} fill="currentColor" /></svg>
+    ))}
+  </div>
+  <div class="mandos">
+    <button type="button" class="btn" data-girar>Ver el frente</button>
+    <button type="button" class="btn" data-cerrar>Guardar la carta</button>
+  </div>
+</dialog>
+
+<style>
+  .vuelta { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; background: transparent; color: #fff; overflow: hidden auto; }
+  .vuelta[open] { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 24px; }
+  .vuelta::backdrop { background: radial-gradient(circle at 50% 45%, rgba(105, 61, 151, .92), rgba(24, 24, 24, .96) 62%); animation: aparece .4s ease-out; }
+  .vuelta.sale::backdrop { opacity: 0; transition: opacity .35s; }
+  :global(html:has(dialog.vuelta[open])) { overflow: hidden; scrollbar-gutter: stable; }
+  .escena { position: relative; flex: none; width: min(80vw, 370px, calc((100dvh - 130px) / 1.44)); aspect-ratio: 5 / 7.2; perspective: 1400px; }
+  .giro { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); cursor: pointer; }
+  .giro.defrente { transform: rotateY(0deg); }
+  .cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .frente { transform-origin: 0 0; }
+  .atras { transform: rotateY(180deg); padding: 9px; border: 2px solid var(--tinta); border-radius: 22px; background: var(--lilac); color: var(--tinta); }
+  .marco { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 14px 18px 16px; border: 1.5px solid var(--tinta); border-radius: 14px; text-align: center; overflow: auto; }
+  .marco p { margin: 0; }
+  .numero { font: 22px/1 var(--f-pixel); }
+  h3 { margin: 8px 0 2px; font: 400 34px/1 var(--f-titulo); text-transform: uppercase; }
+  h3:focus { outline: none; }
+  .rol { font-size: 16px; font-weight: 600; }
+  .astro { flex: none; width: 150px; margin: 12px 0; }
+  dl { width: 100%; margin: 0 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  dt { font: 18px/1.2 var(--f-pixel); }
+  dd { margin: 0; font-size: 17px; text-wrap: balance; line-height: 1.35; font-weight: 500; }
+  .marco a { margin-top: 12px; color: inherit; font-weight: 700; font-size: 16px; text-underline-offset: 4px; }
+  .mandos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .mandos .btn { background: transparent; color: #fff; border-color: #fff; }
+  .mandos .btn:hover { background: #fff; color: var(--tinta); }
+  .chispa { position: absolute; color: var(--lilac); pointer-events: none; animation: brilla 2.800s ease-in-out calc(.6s + var(--i) * .16s) infinite both; }
+  @keyframes aparece { from { opacity: 0; } }
+  @keyframes brilla { 0%, 100% { opacity: 0; transform: scale(.3); } 40%, 60% { opacity: 1; transform: scale(1); } }
+  @media (max-width: 420px) {
+    .marco { padding: 10px 12px 12px; }
+    h3 { font-size: 28px; }
+    .astro { margin: 8px 0; }
+    dl { gap: 7px; }
+    dt { font-size: 16px; }
+    dd, .rol, .marco a { font-size: 15px; }
+    .marco a { margin-top: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .chispa, .vuelta::backdrop { animation: none; } }
+</style>
+
+<script>
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll<HTMLButtonElement>('[data-voltear]').forEach((boton) => {
+    const origen = boton.closest<HTMLElement>('[data-carta]')!;
+    const caja = document.querySelector<HTMLDialogElement>(`[data-reverso="${boton.dataset.voltear}"]`)!;
+    const $ = <E extends HTMLElement>(s: string) => caja.querySelector<E>(s)!;
+    const giro = $('[data-giro]'), frente = $('[data-frente]'), atras = $('[data-atras]'), girar = $('[data-girar]');
+    let ocupada = false;
+
+    // Dónde está la carta de la página, vista desde la carta grande.
+    const lugar = () => {
+      const a = origen.querySelector('article')!.getBoundingClientRect();
+      const b = giro.parentElement!.getBoundingClientRect();
+      return `translate(${a.x + a.width / 2 - b.x - b.width / 2}px, ${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})`;
+    };
+    const mover = async (pasos: Keyframe[], duration: number) => {
+      if (quieto.matches) return;
+      ocupada = true;
+      await giro.animate(pasos, { duration, easing: 'cubic-bezier(.45,.05,.2,1)' }).finished.catch(() => {});
+      ocupada = false;
+    };
+    // El lado que no se ve tampoco se lee ni se puede tocar con el teclado.
+    const lado = (defrente: boolean) => {
+      giro.classList.toggle('defrente', defrente);
+      atras.inert = defrente;
+      girar.textContent = defrente ? 'Ver el reverso' : 'Ver el frente';
+      const v = frente.querySelector('video');
+      if (v) { v.classList.toggle('anda', defrente && !quieto.matches); if (defrente && !quieto.matches) v.play().catch(() => {}); else v.pause(); }
+    };
+    const dar = async () => {
+      if (ocupada) return;
+      const antes = giro.classList.contains('defrente');
+      lado(!antes);
+      await mover([{ transform: `rotateY(${antes ? 0 : 180}deg)` }, { transform: `scale(1.06) rotateY(90deg)` }, { transform: `rotateY(${antes ? 180 : 0}deg)` }], 700);
+    };
+    const abrir = async () => {
+      const carta = origen.querySelector('article')!;
+      const copia = carta.cloneNode(true) as HTMLElement;
+      copia.querySelectorAll('a').forEach((a) => a.replaceWith(Object.assign(document.createElement('span'), { textContent: a.textContent })));
+      frente.replaceChildren(copia);
+      caja.classList.remove('sale');
+      caja.showModal();
+      // La copia mide lo mismo que la original y se agranda completa, con sus letras.
+      const { offsetWidth: w, offsetHeight: h } = carta;
+      Object.assign(frente.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${giro.offsetWidth / w})` });
+      lado(false);
+      const desde = lugar();
+      origen.style.visibility = 'hidden';
+      $('h3').focus({ preventScroll: true });
+      await mover([{ transform: `${desde} rotateY(0deg)` }, { transform: 'translateY(-14px) scale(1.04) rotateY(0deg)', offset: .4 }, { transform: 'rotateY(180deg)' }], 1400);
+    };
+    const cerrar = async () => {
+      if (ocupada) return;
+      const grados = giro.classList.contains('defrente') ? 0 : 180;
+      caja.classList.add('sale');
+      await mover([{ transform: `rotateY(${grados}deg)` }, { transform: `${lugar()} rotateY(0deg)` }], 550);
+      caja.close();
+    };
+    boton.addEventListener('click', abrir);
+    girar.addEventListener('click', dar);
+    giro.addEventListener('click', (e) => { if (!(e.target as Element).closest('a')) dar(); });
+    $('[data-cerrar]').addEventListener('click', cerrar);
+    caja.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
+    caja.addEventListener('click', (e) => { if (e.target === caja) cerrar(); });
+    caja.addEventListener('close', () => { origen.style.visibility = ''; frente.replaceChildren(); boton.focus({ preventScroll: true }); });
+  });
+</script>

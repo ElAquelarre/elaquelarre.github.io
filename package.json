@@ -20,6 +20,7 @@
   },
   "homepage": "https://github.com/ElAquelarre/elaquelarre.github.io#readme",
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "astro": "^7.4.11"
   },
   "private": true

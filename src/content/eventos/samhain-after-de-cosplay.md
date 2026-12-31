@@ -16,7 +16,6 @@ fotos:
   - /media/samhain-2026-9454.webp
 cifra: "+100"
 cifraTexto: "personas en el evento"
-destacado: true
 ---
 
 [Qué pasó: cuántas personas vinieron, qué se hizo, con quién se hizo. Lo escribe el equipo desde el CMS.]

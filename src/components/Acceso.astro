@@ -1,0 +1,158 @@
+---
+// Casilla de registro e inicio de sesión. Va en la ventana del encabezado (Entrar.astro) y en la puerta de Comunidad.
+// Discord funciona. Google se muestra apagado hasta conectarlo en Supabase.
+// El correo está construido pero apagado: hay que conectar un servicio de envío (SMTP) en Supabase y luego poner esto en true.
+const CORREO_LISTO = false;
+interface Props { nueva?: boolean }
+const { nueva = false } = Astro.props;
+---
+<div class="acceso" data-acceso={nueva ? 'nueva' : 'entrar'}>
+  <h2 tabindex="-1" data-t></h2>
+  <div class="paso" data-a-paso="inicio">
+  <form data-a-discord>
+    <label data-acepto><input type="checkbox" required /><span>Tengo 18 años o más y acepto la <a href="/prueba/politica-de-datos/" target="_blank" aria-label="política de datos (se abre en otra pestaña)">política de datos</a></span></label>
+    <button type="submit" class="btn dark"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" /></svg><span data-b></span></button>
+  </form>
+  <div class="otros">
+    <button type="button" class="btn" disabled><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg><span>Google</span><small>Pronto</small></button>
+    <button type="button" class:list={['btn', { vivo: CORREO_LISTO }]} data-con-correo disabled={!CORREO_LISTO}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7" /></svg><span>Correo</span>{!CORREO_LISTO && <small>Pronto</small>}</button>
+  </div>
+  </div>
+  <form data-a-paso="correo" hidden>
+    <label class="campo">Correo<input type="email" name="correo" required autocomplete="email" /></label>
+    <label class="campo">Contraseña<input type="password" name="clave" required minlength="8" /></label>
+    <p class="nota" data-solo-nueva>Mínimo 8 caracteres.</p>
+    <button type="submit" class="btn dark" data-b2></button>
+    <p><button type="button" class="enlace" data-a-olvide>¿Olvidaste tu contraseña?</button></p>
+  </form>
+  <form data-a-paso="olvide" hidden>
+    <p>Te mandamos un código para crear otra contraseña.</p>
+    <label class="campo">Correo<input type="email" name="correo" required autocomplete="email" /></label>
+    <button type="submit" class="btn dark">Mandarme el código</button>
+  </form>
+  <form data-a-paso="codigo" hidden>
+    <p data-explica></p>
+    <label class="campo">Código<input name="codigo" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" title="Solo los números del código" /></label>
+    <label class="campo" data-clave-nueva>Contraseña nueva<input type="password" name="clave" required minlength="8" autocomplete="new-password" /></label>
+    <button type="submit" class="btn dark" data-b3></button>
+    <p><button type="button" class="enlace" data-reenviar>Mandarme otro código</button></p>
+  </form>
+  <p class="falla" role="alert" data-falla></p>
+  <p data-a-atras-p hidden><button type="button" class="enlace" data-a-atras>← Volver</button></p>
+  <p class="cambio"><span data-p></span> <button type="button" data-cambio></button></p>
+</div>
+
+<style>
+  .acceso, .paso, form { display: flex; flex-direction: column; gap: 16px; }
+  h2 { margin: 0; font-size: 28px; line-height: 1.1; text-transform: uppercase; }
+  h2:focus { outline: none; }
+  label { display: flex; align-items: center; gap: 12px; text-align: left; font-size: 16px; font-weight: 500; line-height: 1.45; cursor: pointer; }
+  label a { color: inherit; }
+  [hidden] { display: none; }
+  .campo { flex-direction: column; align-items: stretch; gap: 6px; font-weight: 600; cursor: auto; }
+  .campo input { width: 100%; height: auto; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--linea); border-radius: 10px; background: transparent; color: inherit; font: 400 16px var(--f-texto); }
+  .nota { margin-top: -8px; font-size: 14px; text-align: left; }
+  [type='checkbox'] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--purple); }
+  .btn { width: 100%; min-height: 54px; padding: 0 14px; gap: 10px; font-size: 17px; }
+  .btn svg { flex: none; }
+  .otros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .otros .btn:disabled { font-size: 15px; border-style: dashed; color: var(--ink); cursor: not-allowed; }
+  .otros .btn:disabled:hover { background: transparent; color: var(--ink); border-color: var(--titulo); }
+  .otros .btn:disabled:active { transform: none; }
+  small { font-size: 13px; font-weight: 400; }
+  @media (max-width: 420px) { .otros { grid-template-columns: 1fr; } }
+  p { margin: 0; font-size: 16px; line-height: 1.5; }
+  .falla { font-weight: 600; }
+  .falla:empty { display: none; }
+  .otros .vivo { font-size: 15px; }
+  .cambio button, .enlace { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: 600 16px var(--f-texto); text-decoration: underline; cursor: pointer; }
+</style>
+
+<script>
+  import { cambiarClave, confirmarCorreo, crearConCorreo, entrarConCorreo, entrarConDiscord, pedirClaveNueva, reenviarCodigo } from '../lib/cuenta';
+  // La casilla de aceptar se pide una vez por dispositivo.
+  const ACEPTO = 'aql-acepto';
+  let acepto = false;
+  try { acepto = !!localStorage.getItem(ACEPTO); } catch {}
+  const recordar = () => { try { localStorage.setItem(ACEPTO, new Date().toISOString()); } catch {} };
+  const mensajes: Record<string, string> = {
+    invalid_credentials: 'El correo o la contraseña no coinciden.',
+    weak_password: 'Esa contraseña es muy fácil de adivinar. Prueba con otra más larga.',
+    same_password: 'Esa es la contraseña que ya tenías. Escribe otra.',
+    otp_expired: 'Ese código no sirve o ya venció. Pide otro.',
+    over_email_send_rate_limit: 'Ya mandamos varios correos. Espera un rato y pide otro.',
+    over_request_rate_limit: 'Van muchos intentos seguidos. Espera un momento.',
+    email_address_invalid: 'Ese correo no parece válido. Revísalo.',
+    email_address_not_authorized: 'Todavía no podemos mandar correos a esa dirección. Entra con Discord por ahora.',
+  };
+  type Paso = 'inicio' | 'correo' | 'olvide' | 'codigo';
+  document.querySelectorAll<HTMLElement>('[data-acceso]').forEach((caja) => {
+    const $ = <E extends HTMLElement>(s: string) => caja.querySelector<E>(s)!;
+    const forma = (p: string) => $<HTMLFormElement>(`form[data-a-paso="${p}"]`);
+    const campo = (p: string, n: string) => forma(p).querySelector<HTMLInputElement>(`[name="${n}"]`)!;
+    let nueva = caja.dataset.acceso === 'nueva';
+    let paso: Paso = 'inicio';
+    let recupera = false;
+    let correo = '';
+    const falla = (t: string) => { $('[data-falla]').textContent = t; };
+    const pintar = () => {
+      $('[data-t]').textContent = paso === 'olvide' || (paso === 'codigo' && recupera) ? 'Recupera tu cuenta' : paso === 'codigo' ? 'Revisa tu correo' : nueva ? 'Crea tu cuenta' : 'Iniciar sesión';
+      $('[data-b]').textContent = nueva ? 'Crear cuenta con Discord' : 'Entrar con Discord';
+      $('[data-b2]').textContent = nueva ? 'Crear mi cuenta' : 'Entrar';
+      $('[data-b3]').textContent = recupera ? 'Cambiar y entrar' : 'Confirmar y entrar';
+      $('[data-p]').textContent = nueva ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?';
+      $('[data-cambio]').textContent = nueva ? 'Inicia sesión' : 'Regístrate';
+      $('[data-solo-nueva]').hidden = !nueva;
+      $('[data-a-olvide]').parentElement!.hidden = nueva;
+      campo('correo', 'clave').autocomplete = nueva ? 'new-password' : 'current-password';
+      const otra = $<HTMLLabelElement>('[data-clave-nueva]');
+      otra.hidden = !recupera; otra.querySelector('input')!.disabled = !recupera;
+      // No se dice si el correo ya tiene cuenta, para no revelarlo a otras personas.
+      $('[data-explica]').textContent = recupera ? `Si ${correo} tiene cuenta, ahí te llega un código. Mira también en spam.` : `Mandamos un código a ${correo}. Mira también en spam. Si ya tenías cuenta, inicia sesión.`;
+      caja.querySelectorAll<HTMLElement>('[data-a-paso]').forEach((e) => { e.hidden = e.dataset.aPaso !== paso; });
+      $('[data-a-atras-p]').hidden = paso === 'inicio';
+    };
+    const ir = (p: Paso) => { paso = p; falla(''); pintar(); if (p === 'inicio') $('[data-t]').focus(); else forma(p).querySelector('input')!.focus(); };
+    pintar();
+    if (acepto) { $('[data-acepto]').hidden = true; $<HTMLInputElement>('[data-acepto] input').required = false; }
+    $('[data-cambio]').addEventListener('click', () => { nueva = !nueva; recupera = false; ir('inicio'); });
+    $('[data-a-atras]').addEventListener('click', () => { const antes = paso; recupera = false; ir(antes === 'correo' ? 'inicio' : 'correo'); });
+    $('[data-con-correo]').addEventListener('click', () => { if ($<HTMLFormElement>('[data-a-discord]').reportValidity()) ir('correo'); });
+    $('[data-a-olvide]').addEventListener('click', () => { campo('olvide', 'correo').value = campo('correo', 'correo').value; ir('olvide'); });
+
+    // Envía un formulario con el botón bloqueado y explica lo que falle.
+    const alEnviar = (f: HTMLFormElement, hacer: () => Promise<void>, error = 'Algo falló. Revisa tu conexión e inténtalo otra vez.') => {
+      const b = f.querySelector<HTMLButtonElement>('[type="submit"]')!;
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        falla(''); b.disabled = true;
+        try { await hacer(); } catch (x) { falla(mensajes[(x as { code?: string }).code ?? ''] ?? error); }
+        if (f.dataset.aDiscord === undefined || $('[data-falla]').textContent) b.disabled = false;
+      });
+    };
+    alEnviar($('[data-a-discord]'), async () => { recordar(); await entrarConDiscord(); }, 'No pudimos abrir Discord. Revisa tu conexión e inténtalo otra vez.');
+    alEnviar(forma('correo'), async () => {
+      correo = campo('correo', 'correo').value.trim();
+      const clave = campo('correo', 'clave');
+      recordar(); recupera = false;
+      if (nueva) { await crearConCorreo(correo, clave.value); clave.value = ''; ir('codigo'); return; }
+      try { await entrarConCorreo(correo, clave.value); clave.value = ''; ir('inicio'); } catch (x) {
+        if ((x as { code?: string }).code !== 'email_not_confirmed') throw x;
+        clave.value = ''; await reenviarCodigo(correo); ir('codigo');
+      }
+    });
+    alEnviar(forma('olvide'), async () => { correo = campo('olvide', 'correo').value.trim(); await pedirClaveNueva(correo); recupera = true; ir('codigo'); });
+    alEnviar(forma('codigo'), async () => {
+      const codigo = campo('codigo', 'codigo').value.trim();
+      if (recupera) await cambiarClave(correo, codigo, campo('codigo', 'clave').value); else await confirmarCorreo(correo, codigo);
+      forma('codigo').reset(); recupera = false; ir('inicio');
+    });
+    $('[data-reenviar]').addEventListener('click', async () => {
+      falla('');
+      try { await (recupera ? pedirClaveNueva(correo) : reenviarCodigo(correo)); falla('Listo, te mandamos otro.'); }
+      catch (x) { falla(mensajes[(x as { code?: string }).code ?? ''] ?? 'No pudimos mandarlo. Inténtalo otra vez.'); }
+    });
+    // Si vuelve con «atrás» del navegador, el botón no se queda bloqueado.
+    addEventListener('pageshow', () => { $<HTMLButtonElement>('[data-a-discord] [type="submit"]').disabled = false; });
+  });
+</script>

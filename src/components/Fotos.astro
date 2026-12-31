@@ -1,0 +1,57 @@
+---
+// Fotos de grupo que se turnan. Para sumar una: ponla en public/media y agrégala a la lista en la página.
+interface Props { fotos: { src: string; alt: string; pie: string; foco?: string }[] }
+const { fotos } = Astro.props;
+---
+<div class="fotos" data-fotos role="group" aria-label="Fotos de la comunidad">
+  {fotos.map((f, i) => (
+    <figure class:list={{ activa: i === 0 }} aria-hidden={i === 0 ? undefined : 'true'}>
+      <img src={f.src} alt={f.alt} loading={i === 0 ? 'eager' : 'lazy'} style={f.foco && `object-position: ${f.foco}`} />
+      <figcaption>{f.pie}</figcaption>
+    </figure>
+  ))}
+  {fotos.length > 1 && (
+    <button class="icon" type="button" data-fotos-pausa aria-label="Pausar las fotos">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="p" d="M6 4h4v16H6zM14 4h4v16h-4z" /><path class="m" d="M7 4l13 8-13 8z" /></svg>
+    </button>
+  )}
+</div>
+
+<style>
+  .fotos { position: relative; width: 100%; aspect-ratio: 5 / 4; overflow: hidden; border-radius: 16px; background: var(--tinta); }
+  figure { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 1s; }
+  figure.activa { opacity: 1; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  figcaption { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 84px); padding: 7px 12px; border-radius: 8px; background: var(--tinta); color: var(--lilac); font: 17px/1.2 var(--f-pixel); }
+  .fotos button { position: absolute; right: 12px; bottom: 12px; background: var(--tinta); color: var(--lilac); border-color: var(--lilac); }
+  .m, .fotos.quieta .p { display: none; }
+  .fotos.quieta .m { display: block; }
+  @media (prefers-reduced-motion: reduce) { figure { transition: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-fotos]').forEach((caja) => {
+    const fotos = [...caja.querySelectorAll('figure')];
+    const boton = caja.querySelector<HTMLButtonElement>('[data-fotos-pausa]');
+    if (!boton) return;
+    let i = 0, reloj = 0, visible = false;
+    let pausada = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pasar = () => {
+      // Espera a que cargue la siguiente, para que nunca salga un hueco.
+      const sig = (i + 1) % fotos.length;
+      const img = fotos[sig].querySelector('img')!;
+      img.loading = 'eager';
+      if (!img.complete) return;
+      i = sig;
+      fotos.forEach((f, n) => { f.classList.toggle('activa', n === i); if (n === i) f.removeAttribute('aria-hidden'); else f.setAttribute('aria-hidden', 'true'); });
+    };
+    const poner = () => {
+      clearInterval(reloj);
+      caja.classList.toggle('quieta', pausada);
+      boton.setAttribute('aria-label', pausada ? 'Pasar las fotos' : 'Pausar las fotos');
+      if (visible && !pausada) reloj = window.setInterval(pasar, 4500);
+    };
+    boton.addEventListener('click', () => { pausada = !pausada; if (!pausada) pasar(); poner(); });
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; poner(); }).observe(caja);
+  });
+</script>

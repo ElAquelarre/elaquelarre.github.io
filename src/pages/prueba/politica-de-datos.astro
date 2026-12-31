@@ -1,5 +1,7 @@
 ---
 // BORRADOR. Contenido mínimo según el Decreto 1377 de 2013 (art. 13) y la Ley 1581 de 2012 (arts. 8, 14 y 15). Falta revisión legal.
+// Solo lista lo que la web guarda hoy. Al activar el correo, sumar: contraseña y el servicio de envío. Al activar otras cosas, sumar: Google, rango de edad, dónde juega, votos, sellos, mercadillo y correos de eventos (con cómo dejar de recibirlos).
+// Hoy cada quien ve solo su perfil (reglas de la base). Si se abre a las demás, cambiarlo aquí antes.
 import Prueba from '../../layouts/Prueba.astro';
 import { CORREO } from '../../lib/correo';
 ---
@@ -14,23 +16,16 @@ import { CORREO } from '../../lib/correo';
 
     <h2>Qué guardamos y para qué</h2>
     <dl>
-      <dt>Tu correo</dt><dd>Para que inicies sesión y recuperes tu cuenta. Si marcas la casilla, también para avisarte de los eventos.</dd>
-      <dt>Tu contraseña</dt><dd>Solo si entras con correo. Se guarda cifrada y ninguna de nosotras puede verla.</dd>
-      <dt>Tu nick, tu país y tu ciudad</dt><dd>Salen en tu carta, y las demás personas con cuenta los pueden ver. La ciudad la puedes ocultar.</dd>
-      <dt>Tu rango de edad</dt><dd>Para conocer a la comunidad en conjunto. No sale en tu carta.</dd>
-      <dt>Dónde juegas y qué juegas</dt><dd>Es opcional. Nos ayuda a elegir torneos y eventos.</dd>
-      <dt>Lo que pongas en tu perfil</dt><dd>Es opcional: tu frase, tu imagen, tus juegos favoritos, tus redes y si buscas con quién jugar. También lo ven las demás personas con cuenta.</dd>
-      <dt>Tu cuenta de Discord</dt><dd>Solo si la conectas: tu identificador, tu nombre, tu foto, y si estás en nuestro servidor y con qué rol. No vemos tus mensajes ni tu contraseña.</dd>
-      <dt>Tu cuenta de Google</dt><dd>Solo si entras con ella: tu nombre, tu correo y tu foto.</dd>
-      <dt>Lo que haces en Comunidad</dt><dd>Tus votos, tus sellos, el resultado del test y tu puesto en el mercadillo, si tienes uno.</dd>
+      <dt>Tu correo</dt><dd>Nos lo pasa Discord cuando entras. Sirve para identificar tu cuenta.</dd>
+      <dt>Tu nick, tu país y tu ciudad</dt><dd>Para armar tu carta. Por ahora, en la web solo la ves tú, menos tu nick, que sale en lo que comentes.</dd>
+      <dt>Lo que pongas en tu perfil</dt><dd>Es opcional: tu frase, tu imagen, tus juegos favoritos, tus redes y si buscas con quién jugar. Por ahora, en la web solo lo ves tú, menos tu foto si comentas.</dd>
+      <dt>Tu cuenta de Discord</dt><dd>Con ella inicias sesión. Guardamos tu identificador, tu nombre, tu foto, y si estás en nuestro servidor y con qué rol. No vemos tus mensajes ni tu contraseña.</dd>
+      <dt>Tus comentarios en las notas</dt><dd>Son públicos: cualquiera los lee, con tu nick y con tu foto de Discord si la elegiste en tu perfil. Los puedes borrar cuando quieras.</dd>
     </dl>
 
     <h2>Con quién los compartimos</h2>
-    <p>No vendemos tus datos. A las marcas y aliados solo les mostramos cifras generales, como cuántas personas juegan en PC, sin nombres ni correos.</p>
-    <p>Para que la web funcione usamos servicios de otras empresas: [SERVICIO DE BASE DE DATOS] y [SERVICIO DE ENVÍO DE CORREOS]. Pueden guardar la información fuera de Colombia, y solo la usan para prestarnos ese servicio.</p>
-
-    <h2>Los correos de eventos</h2>
-    <p>Solo te llegan si marcaste la casilla. Cada correo trae un enlace para dejar de recibirlos, y eso no afecta tu cuenta.</p>
+    <p>No vendemos tus datos. A las marcas y aliados solo les mostramos cifras generales, como cuántas personas tienen cuenta, sin nombres ni correos.</p>
+    <p>Para que la web funcione usamos Supabase, que guarda las cuentas y los perfiles en servidores en Estados Unidos, y Discord, para iniciar sesión y revisar tu rol.</p>
 
     <h2>Solo para mayores de 18</h2>
     <p>Las cuentas son para personas de 18 años o más. Si nos enteramos de que una cuenta es de alguien menor, la borramos junto con sus datos.</p>

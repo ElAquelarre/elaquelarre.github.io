@@ -1,0 +1,76 @@
+---
+// Pie de página de toda la web: unirse, enlaces, contacto, redes e interruptor de día y noche (lo mueve el script de Prueba.astro).
+import { CORREO, DISCORD } from '../lib/correo';
+import Letras from './Letras.astro';
+interface Props { menu: { href: string; label: string }[]; base: string }
+const { menu, base } = Astro.props;
+// El formulario de «Escríbenos» vive en Apóyanos.
+const contacto = `${base}/apoyanos/#contacto`;
+const redes = [
+  ['Instagram', 'https://www.instagram.com/aql.team/', 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM17.500 6.500h.01'],
+  ['TikTok', 'https://www.tiktok.com/@aqlteam', 'M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5'],
+  ['Twitch', 'https://www.twitch.tv/aqlteam', 'M21 2H3v16h5v4l4-4h5l4-4V2zM11 11V7M16 11V7'],
+  ['YouTube', 'https://www.youtube.com/@ElAquelarregaming', 'M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM10 9l5 3-5 3z'],
+  ['X', 'https://x.com/AQL_team', 'M4 4l11.733 16H20L8.267 4zM4 20l6.768-6.768M13.228 10.772L20 4'],
+];
+---
+<footer class="site wrap portada">
+  <div class="pie-g">
+    <div class="union">
+      <Letras class="logo" label="Aquelarre" />
+      <p>Hasta la próxima luna llena. Mientras tanto, nos vemos en el Discord.</p>
+      <a class="btn dark" href={DISCORD} target="_blank" rel="noopener">Entrar al Discord</a>
+    </div>
+    <nav aria-labelledby="pie-menu">
+      <h2 id="pie-menu">Explora</h2>
+      <ul>{menu.map((m) => <li><a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined}>{m.label}</a></li>)}</ul>
+    </nav>
+    <div>
+      <h2>Escríbenos</h2>
+      <ul>
+        <li><a href={contacto}>{CORREO}</a></li>
+        <li><a href={contacto}>Trabajemos juntas</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Síguenos</h2>
+      <ul class="redes">{redes.map(([n, u, d]) => <li><a href={u} target="_blank" rel="noopener" aria-label={n} title={n}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg></a></li>)}</ul>
+      <button type="button" class="modo" role="switch" aria-checked="false" aria-label="Modo noche" data-modo-boton>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5" /></svg>
+        <span class="riel-m"></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" /></svg>
+      </button>
+    </div>
+  </div>
+  <div class="final"><p>© {new Date().getFullYear()} Aquelarre · <span lang="en">Web by</span> <a href="https://www.instagram.com/soymorfin/" target="_blank" rel="noopener">Morfin</a></p><a href={`${base}/politica-de-datos/`}>Política de datos</a></div>
+</footer>
+
+<style>
+  footer { position: relative; overflow: hidden; padding-top: 56px; padding-bottom: 28px; border-top: 1.5px solid var(--linea); }
+  /* El brillo detrás del logo */
+  footer::before { content: ''; position: absolute; top: -120px; left: -60px; width: 620px; max-width: 100%; height: 520px; background: radial-gradient(closest-side, #B273E6, transparent); pointer-events: none; }
+  :global(:root[data-modo='noche']) footer::before { background: radial-gradient(closest-side, var(--purple), transparent); opacity: .75; }
+  .pie-g { position: relative; display: grid; grid-template-columns: 1.5fr 1fr 1.35fr 1.35fr; gap: 40px; }
+  .pie-g > * { min-width: 0; }
+  .union { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+  .union :global(.logo) { height: 96px; max-width: 100%; }
+  .union p { margin: 0; max-width: 30ch; font-size: 17px; line-height: 1.5; }
+  h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.2; text-transform: uppercase; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li a { display: inline-block; padding: 6px 0; color: var(--ink); font-size: 16px; line-height: 1.4; text-decoration: none; overflow-wrap: anywhere; }
+  li a:hover, li a[aria-current], .final a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .redes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .redes a { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; border: 1.5px solid var(--titulo); border-radius: 999px; color: var(--titulo); transition: background .2s, color .2s; }
+  .redes a:hover { background: var(--btn); color: var(--btn-txt); }
+  .modo { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 14px; padding: 0; border: 0; background: none; color: var(--titulo); cursor: pointer; }
+  .riel-m { position: relative; width: 54px; height: 30px; border-radius: 999px; background: var(--btn); }
+  .riel-m::after { content: ''; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 999px; background: var(--btn-txt); transition: transform .25s cubic-bezier(.22,1,.36,1); }
+  :global(:root[data-modo='noche']) .riel-m::after { transform: translateX(24px); }
+  .final { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 44px; padding-top: 20px; border-top: 1.5px solid var(--linea); font-size: 15px; }
+  .final p { margin: 0; }
+  .final a { display: inline-block; padding: 10px 0; color: var(--ink); text-decoration: none; }
+  .final p a { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  @media (max-width: 1000px) { .pie-g { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .pie-g { grid-template-columns: 1fr; gap: 32px; } nav ul { columns: 2; } }
+  @media (prefers-reduced-motion: reduce) { .riel-m::after, .redes a { transition: none; } }
+</style>

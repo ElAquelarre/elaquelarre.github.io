@@ -1,6 +1,18 @@
 ---
 import Prueba from '../../layouts/Prueba.astro';
 import { CORREO, escribir } from '../../lib/correo';
+// Logos a una tinta en public/marcas: toman el color del texto, así sirven en Lila y en Noche.
+const marcas: { nombre: string; logo?: string; ancho?: number; prop?: string }[] = [
+  { nombre: 'Logitech G', logo: 'logitech', ancho: 170, prop: '436 / 113' },
+  { nombre: 'Comunidades Riot LATAM', logo: 'riot', ancho: 220, prop: '640 / 39' },
+  { nombre: 'Maruchan', logo: 'maruchan', ancho: 190, prop: '640 / 149' },
+  { nombre: 'Cougar', logo: 'cougar', ancho: 200, prop: '640 / 102' },
+  { nombre: 'Küül', logo: 'kuul', ancho: 115, prop: '366 / 137' },
+  { nombre: 'Nomi Nomi', logo: 'nominomi', ancho: 145, prop: '326 / 171' },
+  { nombre: 'Kahua', logo: 'kahua', ancho: 150, prop: '372 / 128' },
+  { nombre: 'Gamer Girl Industries', logo: 'gamergirl', ancho: 84, prop: '337 / 400' },
+  { nombre: 'X Events' }, // falta el logo
+];
 const campo = 'min-height: 44px; border: 1.5px solid var(--linea); border-radius: 10px; padding: 0 14px; font: inherit; font-weight: 400; background: var(--superficie); color: inherit';
 ---
 <Prueba title="Apóyanos">
@@ -41,9 +53,13 @@ const campo = 'min-height: 44px; border: 1.5px solid var(--linea); border-radius
 
   <section class="wrap" aria-labelledby="h-ali" style="padding-top: 56px; padding-bottom: 56px">
     <h2 id="h-ali" style="margin: 0 0 24px; font-size: 28px; font-weight: 800">Han confiado en nosotras</h2>
-    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px">
-      {['Logitech G', 'Riot Comunidades LATAM', 'Maruchan', 'Cougar', 'Küül', 'Nomi Nomi', 'Kahua', 'Gamer Girl Inc', 'X Events'].map((m) => <div class="box" style="min-height: 80px; display: grid; place-items: center; text-align: center; font-weight: 700">{m}</div>)}
-    </div>
+    <ul class="logos">
+      {marcas.map((m) => (
+        <li>{m.logo
+          ? <span class="sello" role="img" aria-label={m.nombre} style={`--logo: url("/marcas/${m.logo}.webp"); width: ${m.ancho}px; aspect-ratio: ${m.prop}`}></span>
+          : <strong>{m.nombre}</strong>}</li>
+      ))}
+    </ul>
   </section>
 
   <section id="contacto" class="wrap row" aria-labelledby="h-con" style="gap: 40px; padding-top: 56px; padding-bottom: 72px; border-top: 1.5px solid var(--linea)">
@@ -69,3 +85,10 @@ const campo = 'min-height: 44px; border: 1.5px solid var(--linea); border-radius
     location.href = `mailto:${f.dataset.contacto}?subject=${encodeURIComponent(`Mensaje de ${quien}`)}&body=${encodeURIComponent(`${v('mensaje')}\r\n\r\n${quien}`)}`;
   });
 </script>
+
+<style>
+  .logos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; }
+  .logos li { min-width: 0; min-height: 104px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .sello { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; background: currentColor; -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+  @media (max-width: 640px) { .logos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; } }
+</style>

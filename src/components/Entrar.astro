@@ -1,0 +1,62 @@
+---
+// Entrada única de la web: la abre cualquier botón con data-entrar. Con sesión iniciada, la misma ventana permite salir.
+import Gato from './Gato.astro';
+import Acceso from './Acceso.astro';
+---
+<dialog id="entrar" aria-label="Tu cuenta">
+  <form method="dialog"><button class="icon cierra" aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button></form>
+  <Gato style="width: 84px; color: var(--titulo)" />
+  <div data-sin-sesion><Acceso /></div>
+  <div class="paso" data-con-sesion hidden>
+    <h2 tabindex="-1" data-hola></h2>
+    <a class="btn dark" href="/prueba/comunidad/#perfil">Mi perfil</a>
+    <a class="btn" href="/prueba/comunidad/">Ir a Comunidad</a>
+    <button type="button" class="btn" data-salir>Cerrar sesión</button>
+    <p class="falla" role="alert" data-falla></p>
+  </div>
+</dialog>
+
+<style>
+  dialog { width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 36px 32px 28px; border: 2px solid var(--linea); border-radius: 22px; background: var(--bg); color: var(--ink); overflow-y: auto; text-align: center; }
+  dialog::backdrop { background: rgb(24 24 24 / .72); }
+  .cierra { position: absolute; top: 14px; right: 14px; }
+  [data-sin-sesion] { margin-top: 10px; }
+  .paso { display: flex; flex-direction: column; gap: 16px; }
+  h2 { margin: 8px 0 0; font-size: 30px; line-height: 1.1; text-transform: uppercase; }
+  h2:focus { outline: none; }
+  p { margin: 0; font-size: 17px; line-height: 1.5; }
+  .btn { width: 100%; min-height: 54px; gap: 12px; font-size: 17px; }
+  .falla:empty { display: none; }
+  .falla { font-weight: 600; }
+</style>
+
+<script>
+  import { alCambiar, retomar, salir } from '../lib/cuenta';
+  const $ = <E extends HTMLElement>(s: string) => document.querySelector<E>(s)!;
+  const ventana = $<HTMLDialogElement>('#entrar');
+  const boton = $<HTMLButtonElement>('[data-cuenta]');
+  const falla = (t: string) => ventana.querySelectorAll('[data-falla]').forEach((e) => { e.textContent = t; });
+  const abrir = () => { ventana.showModal(); ventana.querySelector<HTMLElement>('[data-sin-sesion]:not([hidden]) h2, [data-con-sesion]:not([hidden]) h2')!.focus(); };
+
+  document.querySelectorAll('[data-entrar]').forEach((b) => b.addEventListener('click', () => { falla(''); abrir(); }));
+
+  ventana.querySelectorAll('[data-con-sesion] a').forEach((a) => a.addEventListener('click', () => ventana.close()));
+  $('[data-salir]').addEventListener('click', async () => {
+    try { await salir(); ventana.close(); } catch { falla('No pudimos cerrar tu sesión. Inténtalo otra vez.'); }
+  });
+
+  alCambiar((p) => {
+    $('#entrar [data-sin-sesion]').hidden = !!p;
+    $('[data-con-sesion]').hidden = !p;
+    $('[data-hola]').textContent = p ? `Hola, ${p.nick}` : '';
+    boton.querySelector('span')!.textContent = p ? p.nick : 'Iniciar sesión';
+    boton.setAttribute('aria-label', p ? `Tu cuenta: ${p.nick}` : 'Iniciar sesión');
+    const foto = boton.querySelector('img')!;
+    foto.hidden = !p?.foto;
+    if (p?.foto) foto.src = p.foto; else foto.removeAttribute('src');
+    boton.querySelector<SVGElement>('svg')!.style.display = p?.foto ? 'none' : '';
+  });
+
+  const noEntro = () => { falla('No pudimos iniciar tu sesión. Inténtalo otra vez.'); if (!ventana.open) abrir(); };
+  retomar().then((fallo) => { if (fallo) noEntro(); }).catch(noEntro);
+</script>

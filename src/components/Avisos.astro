@@ -1,0 +1,92 @@
+---
+// Avisos de la campanita: respuestas a mis comentarios y, para las maestras, todo lo que comentan en las notas.
+// Estructura inspirada en un componente de notificaciones de 21st.dev, rehecha con la marca. El botón [data-avisos] está en el encabezado.
+---
+<dialog id="avisos" aria-labelledby="h-avisos">
+  <div class="cima"><h2 id="h-avisos" tabindex="-1">Tus avisos</h2><button type="button" class="icon" data-a-cerrar aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button></div>
+  <div class="pestanas" role="group" aria-label="Qué avisos ver" data-a-filtros hidden>
+    {[['', 'Todos'], ['respuesta', 'Para ti'], ['comentario', 'En las notas']].map(([v, t]) => <button type="button" data-a-f={v} aria-pressed={v === '' ? 'true' : 'false'}>{t} <span></span></button>)}
+  </div>
+  <ul data-a-lista></ul>
+</dialog>
+
+<style is:global>
+  .campana { position: relative; }
+  .campana i { position: absolute; top: -5px; right: -5px; min-width: 22px; padding: 0 5px; border-radius: 999px; background: var(--btn); color: var(--btn-txt); font: 700 13px/22px var(--f-texto); text-align: center; }
+  .campana i:empty { display: none; }
+  #avisos {
+    width: min(480px, calc(100% - 24px)); max-height: min(720px, calc(100% - 24px)); margin: 84px max(12px, 4%) auto auto; padding: 24px; border: 2px solid var(--linea); border-radius: 22px; background: var(--bg); color: var(--ink); overflow-y: auto;
+    &::backdrop { background: rgb(24 24 24 / .5); }
+    .cima { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    h2 { margin: 0; font-size: 24px; text-transform: uppercase; &:focus { outline: none; } }
+    .pestanas { display: flex; gap: 4px; margin-bottom: 8px; padding: 4px; border-radius: 24px; background: var(--soft); }
+    .pestanas button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 500 15px/1.1 var(--f-texto); cursor: pointer; }
+    .pestanas button[aria-pressed='true'] { background: var(--btn); color: var(--btn-txt); font-weight: 700; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    li + li { border-top: 1.5px dashed var(--linea); }
+    li a { display: grid; grid-template-columns: 44px minmax(0, 1fr) 10px; gap: 12px; margin: 0 -10px; padding: 16px 10px; border-radius: 14px; color: var(--ink); text-decoration: none; line-height: 1.4; }
+    li a:hover { background: var(--soft); .texto { background: var(--bg); border-color: var(--bg); } }
+    li p { margin: 0; overflow-wrap: anywhere; }
+    .texto { display: -webkit-box; margin-top: 8px; padding: 0 14px; border-block: 10px solid var(--soft); border-radius: 4px 14px 14px; background: var(--soft); font-size: 15px; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    .punto { width: 10px; height: 10px; margin-top: 7px; border-radius: 999px; background: var(--titulo); }
+    .nada-a { padding: 32px 0 20px; text-align: center; color: var(--muted); }
+  }
+  :root[data-modo='dia'] #avisos .punto { background: var(--purple); }
+  @media (max-width: 560px) { #avisos { margin: 12px auto auto; padding: 18px; } }
+</style>
+
+<script>
+  import { alCambiar, avisosVistos, misAvisos, type Aviso } from '../lib/cuenta';
+  import { cara, crear, hace } from '../lib/gente';
+  const ventana = document.querySelector<HTMLDialogElement>('#avisos')!;
+  const campana = document.querySelector<HTMLButtonElement>('[data-avisos]')!;
+  const lista = ventana.querySelector('[data-a-lista]')!;
+  const filtros = ventana.querySelectorAll<HTMLButtonElement>('[data-a-f]');
+  let avisos: Aviso[] = [], notas: Record<string, { titulo: string; enlace: string }> = {}, filtro = '', falla = false, dentro = false;
+
+  const contar = () => {
+    const n = avisos.filter((a) => a.nuevo).length;
+    campana.querySelector('i')!.textContent = n ? String(n) : '';
+    campana.setAttribute('aria-label', n ? `Avisos: ${n} sin ver` : 'Avisos');
+  };
+  const pintar = () => {
+    ventana.querySelector<HTMLElement>('[data-a-filtros]')!.hidden = !avisos.some((a) => a.tipo === 'comentario');
+    filtros.forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.aF === filtro)); b.querySelector('span')!.textContent = `(${avisos.filter((a) => !b.dataset.aF || a.tipo === b.dataset.aF).length})`; });
+    const ver = avisos.filter((a) => !filtro || a.tipo === filtro);
+    lista.replaceChildren(...(ver.length ? ver.map((a) => {
+      const li = crear('li'), e = crear('a') as HTMLAnchorElement, d = crear('div'), p = crear('p');
+      e.href = `${notas[a.nota].enlace}#c-${a.id}`;
+      e.addEventListener('click', () => ventana.close());
+      p.append(crear('strong', '', a.nick), a.tipo === 'respuesta' ? ' te respondió en ' : ' comentó en ', crear('strong', '', notas[a.nota].titulo));
+      d.append(p, hace(a.creado), crear('span', 'texto', a.texto));
+      e.append(cara(a.nick, a.foto), d);
+      if (a.nuevo) { const x = crear('span', 'punto'); x.setAttribute('role', 'img'); x.setAttribute('aria-label', 'Sin ver'); e.append(x); }
+      li.append(e);
+      return li;
+    }) : [crear('li', 'nada-a', falla ? 'No pudimos cargar tus avisos. Inténtalo más tarde.' : 'Nada por ahora. Cuando te respondan en una nota, sale aquí.')]));
+  };
+  const cargar = async () => {
+    try {
+      const [a, t] = await Promise.all([misAvisos(), Object.keys(notas).length ? notas : fetch('/prueba/notas/titulos.json').then((r) => { if (!r.ok) throw new Error('títulos'); return r.json(); })]);
+      if (!dentro) return;
+      // Si una nota ya no está publicada, sus avisos no llevarían a ninguna parte.
+      notas = t; avisos = a.filter((x) => Object.hasOwn(notas, x.nota)); falla = false;
+    } catch { falla = true; }
+    contar();
+  };
+  campana.addEventListener('click', async () => {
+    filtro = ''; pintar(); ventana.showModal(); ventana.querySelector<HTMLElement>('h2')!.focus();
+    await cargar(); pintar();
+    if (!avisos.some((a) => a.nuevo)) return;
+    // El punto se queda mientras la ventana está abierta, para saber cuáles eran nuevos.
+    try { await avisosVistos(); campana.querySelector('i')!.textContent = ''; campana.setAttribute('aria-label', 'Avisos'); } catch {}
+  });
+  filtros.forEach((b) => b.addEventListener('click', () => { filtro = b.dataset.aF!; pintar(); }));
+  ventana.querySelector('[data-a-cerrar]')!.addEventListener('click', () => ventana.close());
+  ventana.addEventListener('click', (e) => { if (e.target === ventana) ventana.close(); });
+  alCambiar((p) => {
+    if (!!p === dentro) return;
+    dentro = !!p; campana.hidden = !dentro; avisos = []; contar();
+    if (dentro) cargar();
+  });
+</script>

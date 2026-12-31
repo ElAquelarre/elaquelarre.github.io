@@ -1,0 +1,176 @@
+---
+// Comentarios de una nota. Los lee cualquiera; escriben las brujas y las maestras, y eso lo comprueba la base.
+interface Props { nota: string }
+const { nota } = Astro.props;
+---
+<section id="comentarios" class="comentarios" data-comentarios={nota} aria-labelledby="h-comentarios">
+  <h2 id="h-comentarios">Comentarios <span data-k-cuenta></span></h2>
+  <div data-k-puerta="visitante" class="puerta"><p>¿Qué piensas tú? Entra con tu cuenta para comentar.</p><button type="button" class="btn dark" data-entrar>Iniciar sesión</button></div>
+  <p data-k-puerta="espera" hidden>Revisando tu cuenta…</p>
+  <div data-k-puerta="polilla" class="puerta" hidden><p>Aquí comentan las brujas. Verifícate en el Discord y vuelve.</p><a class="btn dark" href="/prueba/comunidad/">Cómo ser bruja</a></div>
+  <div data-k-puerta="falla" class="puerta" hidden><p>No pudimos revisar tu rol de Discord.</p><button type="button" class="btn" data-k-otra>Intentar otra vez</button></div>
+  <div data-k-puerta="bruja" hidden></div>
+  <p role="status" class="aviso-k" data-k-aviso></p>
+  <ol class="hilos" data-k-lista></ol>
+
+  <template data-k-forma>
+    <form>
+      <label><span></span><textarea required maxlength="1000" rows="3"></textarea></label>
+      <p class="pista">Lo ve todo el mundo, con tu nick.</p>
+      <p class="falla" role="alert"></p>
+      <div class="botones"><button type="submit" class="btn dark">Publicar</button><button type="button" class="btn" data-k-cancelar>Cancelar</button></div>
+    </form>
+  </template>
+</section>
+
+<style is:global>
+  .cara { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: 999px; overflow: hidden; background: var(--lilac); color: var(--tinta); font: 700 18px/1 var(--f-texto); }
+  .cara img { width: 100%; height: 100%; object-fit: cover; }
+  .hace-t { font-size: 14px; color: var(--muted); }
+  .comentarios {
+    max-width: 760px; margin: 0 auto; padding: 32px 16px 64px;
+    h2 { margin: 0 0 20px; font-size: 28px; line-height: 1.15; span { font-family: var(--f-pixel); font-weight: 400; } }
+    p { margin: 0; }
+    .puerta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 20px; border-radius: 20px; background: var(--soft); p { font-size: 18px; flex: 1 1 260px; } }
+    .aviso-k { margin-top: 16px; font-weight: 600; &:empty { display: none; } }
+    form { display: grid; gap: 10px; }
+    label { display: grid; gap: 8px; font-weight: 600; }
+    textarea { width: 100%; padding: 14px 16px; border: 1.5px solid var(--linea); border-radius: 16px; background: transparent; color: inherit; font: 400 17px/1.5 var(--f-texto); resize: vertical; }
+    .pista { font-size: 15px; color: var(--muted); }
+    .falla { font-weight: 600; &:empty { display: none; } }
+    .botones { display: flex; flex-wrap: wrap; gap: 10px; }
+    ol { margin: 0; padding: 0; list-style: none; }
+    .hilos { margin-top: 28px; > li { padding: 22px 0; border-top: 1.5px dashed var(--linea); } > li:first-child { border-top: 0; } }
+    .respuestas-k { display: grid; gap: 18px; margin: 18px 0 0 22px; padding-left: 34px; border-left: 2px solid var(--lilac); &:empty { display: none; } }
+    .uno { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; scroll-margin-top: 24px; }
+    .uno:focus { outline: none; }
+    .uno.es > div > .globo-k { box-shadow: 0 0 0 2px var(--purple); }
+    .quien-k { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; strong { overflow-wrap: anywhere; } }
+    .rango { padding: 2px 10px; border-radius: 999px; background: var(--purple); color: #fff; font-size: 13px; line-height: 1.5; }
+    .globo-k { padding: 12px 16px; border-radius: 4px 16px 16px; background: var(--soft); font-size: 17px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; b { font-weight: 600; } }
+    .hacer { display: flex; gap: 18px; button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 15px var(--f-texto); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } }
+    .nadie { color: var(--muted); font-size: 17px; }
+    li form { margin: 10px 0 0 56px; }
+    @media (max-width: 560px) { .respuestas-k { margin-left: 8px; padding-left: 14px; } li form { margin-left: 0; } }
+  }
+</style>
+
+<script>
+  import { alCambiar, borrarComentario, comentar, leerComentarios, miNivel, type Comentario } from '../lib/cuenta';
+  import { cara, crear, hace } from '../lib/gente';
+  const raiz = document.querySelector<HTMLElement>('[data-comentarios]')!;
+  const $ = <E extends HTMLElement>(s: string) => raiz.querySelector<E>(s)!;
+  const nota = raiz.dataset.comentarios!;
+  const lista = $('[data-k-lista]');
+  let todos: Comentario[] = [];
+  let puerta = 'visitante', maestra = false;
+  const aviso = (t: string) => { $('[data-k-aviso]').textContent = t; };
+  const porQue: Record<string, string> = {
+    solo_brujas: 'Aquí comentan las brujas verificadas. Recarga la página para revisar tu rol.',
+    muy_rapido: 'Vas muy rápido. Espera unos minutos y publícalo.',
+    ya_no_esta: 'Ese comentario ya no está.',
+  };
+
+  const forma = (titulo: string, responde: string | null, cancelar?: () => void) => {
+    const f = ($<HTMLTemplateElement>('[data-k-forma]').content.cloneNode(true) as DocumentFragment).querySelector('form')!;
+    const texto = f.querySelector('textarea')!, falla = f.querySelector('.falla')!, b = f.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    f.querySelector('label span')!.textContent = titulo;
+    const c = f.querySelector<HTMLButtonElement>('[data-k-cancelar]')!;
+    c.hidden = !cancelar; if (cancelar) c.addEventListener('click', cancelar);
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!texto.value.trim()) { falla.textContent = 'Escribe algo primero.'; return; }
+      b.disabled = true; falla.textContent = '';
+      let id = '';
+      try { id = await comentar(nota, texto.value, responde); } catch (e) { falla.textContent = porQue[(e as Error).message] ?? 'No se pudo publicar. Tu texto sigue aquí: inténtalo otra vez.'; }
+      b.disabled = false;
+      if (!id) return;
+      f.reset();
+      if (await cargar()) ir(id); else aviso('Tu comentario quedó publicado. Recarga la página para verlo.');
+    });
+    return f;
+  };
+  // Lleva a un comentario: el que acabo de escribir o el que abrí desde un aviso.
+  let destacado = '';
+  const ir = (id: string) => {
+    destacado = id;
+    const e = document.getElementById(`c-${id}`);
+    if (!e) return;
+    raiz.querySelectorAll('.es').forEach((x) => x.classList.remove('es'));
+    e.classList.add('es'); e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true });
+  };
+
+  const uno = (c: Comentario, hilo: HTMLElement) => {
+    const e = crear('article', 'uno'), d = crear('div'), q = crear('div', 'quien-k'), g = crear('div', 'globo-k', c.borrado ? 'Este comentario se borró.' : c.texto);
+    e.id = `c-${c.id}`; e.tabIndex = -1;
+    if (c.borrado) { d.append(g); e.append(cara('', null), d); return e; }
+    q.append(crear('strong', '', c.nick));
+    if (c.maestra) q.append(crear('span', 'rango', 'Bruja Maestra'));
+    q.append(hace(c.creado));
+    if (c.para) g.prepend(crear('b', '', `@${c.para} `));
+    d.append(q, g);
+    const hacer = crear('div', 'hacer');
+    if (puerta === 'bruja') {
+      const r = crear('button', '', 'Responder') as HTMLButtonElement; r.type = 'button'; r.setAttribute('aria-label', `Responder a ${c.nick}`);
+      r.addEventListener('click', () => {
+        lista.querySelectorAll('form').forEach((x) => x.remove());
+        const f = forma(`Responderle a ${c.nick}`, c.id, () => { f.remove(); r.focus(); });
+        hilo.append(f); f.querySelector('textarea')!.focus();
+      });
+      hacer.append(r);
+    }
+    if (c.mio || maestra) {
+      const b = crear('button', '', 'Borrar') as HTMLButtonElement; b.type = 'button';
+      b.addEventListener('click', async () => {
+        if (b.textContent === 'Borrar') { b.textContent = '¿Segura? Borrar'; return; }
+        try { await borrarComentario(c.id); aviso('Comentario borrado.'); await cargar(); } catch { aviso('No se pudo borrar. Inténtalo otra vez.'); }
+      });
+      hacer.append(b);
+    }
+    if (hacer.childElementCount) d.append(hacer);
+    e.append(cara(c.nick, c.foto), d);
+    return e;
+  };
+  const pintar = () => {
+    const n = todos.filter((c) => !c.borrado).length;
+    $('[data-k-cuenta]').textContent = n ? `(${n})` : '';
+    // Las charlas más nuevas arriba; dentro de cada una, en orden.
+    lista.replaceChildren(...(todos.length ? todos.filter((c) => !c.raiz).reverse().map((c) => {
+      const li = crear('li'), r = crear('ol', 'respuestas-k');
+      r.append(...todos.filter((x) => x.raiz === c.id).map((x) => { const l = crear('li'); l.append(uno(x, l)); return l; }));
+      li.append(uno(c, li), r);
+      return li;
+    }) : [crear('li', 'nadie', 'Todavía nadie ha comentado. Rompe el hielo.')]));
+    // Al repintar (por ejemplo, cuando llega el rol) no se pierde el que estaba señalado.
+    const e = destacado && document.getElementById(`c-${destacado}`);
+    if (e) { e.classList.add('es'); if (document.activeElement === document.body) e.focus({ preventScroll: true }); }
+  };
+  const cargar = async () => {
+    try { todos = await leerComentarios(nota); pintar(); return true; }
+    catch { aviso('No pudimos cargar los comentarios. Recarga la página para intentarlo otra vez.'); return false; }
+  };
+
+  const abrir = (p: string) => {
+    puerta = p;
+    raiz.querySelectorAll<HTMLElement>('[data-k-puerta]').forEach((e) => { e.hidden = e.dataset.kPuerta !== p; });
+    $('[data-k-puerta="bruja"]').replaceChildren(...(p === 'bruja' ? [forma('Deja tu comentario', null)] : []));
+  };
+  let vista = false, dentro = false;
+  const revisar = async () => {
+    abrir('espera');
+    try { const { nivel } = await miNivel(); if (!dentro) return; maestra = nivel === 'maestra'; abrir(nivel === 'polilla' ? 'polilla' : 'bruja'); }
+    catch { if (dentro) abrir('falla'); }
+    if (vista) await cargar();
+  };
+  $('[data-k-otra]').addEventListener('click', revisar);
+  alCambiar((p) => {
+    if (!!p === dentro) return;
+    dentro = !!p; maestra = false;
+    if (dentro) revisar(); else { abrir('visitante'); if (vista) cargar(); }
+  });
+  // Se piden cuando la lectora se acerca al final de la nota, o de una si viene desde un aviso.
+  const empezar = async () => { if (vista) return; vista = true; if (await cargar() && location.hash.startsWith('#c-')) ir(location.hash.slice(3)); };
+  if (location.hash.startsWith('#c-')) empezar();
+  else new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); empezar(); } }, { rootMargin: '600px' }).observe(raiz);
+  addEventListener('hashchange', () => { if (location.hash.startsWith('#c-')) cargar().then(() => ir(location.hash.slice(3))); });
+</script>

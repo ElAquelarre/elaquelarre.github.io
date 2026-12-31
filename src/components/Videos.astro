@@ -1,0 +1,55 @@
+---
+// Videos de un evento: de YouTube (id) o cortos guardados en la web (archivo, con su portada .webp al lado). Solo se carga YouTube al darle reproducir: antes, la web no le pide nada ni le pasa datos de quien visita.
+// Las portadas están en public/media/yt/<id>.webp. Si falta alguna, se ve el color de fondo.
+interface Props { videos: { id?: string | null; archivo?: string | null; titulo: string; vertical?: boolean }[] }
+const { videos } = Astro.props;
+---
+<ul class:list={['videos', { solo: videos.length === 1 }]}>
+  {videos.map((v) => (
+    <li class={v.vertical ? 'alto' : undefined}>
+      <div class="marco-v"><a href={v.archivo ?? `https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener" data-yt={v.archivo ? undefined : v.id} data-corto={v.archivo} aria-label={`Ver: ${v.titulo}`}>
+        <img src={v.archivo ? v.archivo.replace('.mp4', '.webp') : `/media/yt/${v.id}.webp`} alt="" loading="lazy" />
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" /><path d="M26 20l20 12-20 12z" /></svg>
+      </a></div>
+      <strong>{v.titulo}</strong>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 28px 20px; margin: 0; padding: 0; list-style: none; }
+  .videos.solo { grid-template-columns: minmax(0, 860px); }
+  .videos.solo .alto { max-width: var(--alto-v, 340px); }
+  .marco-v { aspect-ratio: 16 / 9; margin-bottom: 12px; border-radius: 16px; overflow: hidden; background: var(--purple); }
+  .alto .marco-v { aspect-ratio: 9 / 16; }
+  .marco-v a { position: relative; display: block; height: 100%; }
+  .marco-v :global(iframe), .marco-v :global(video), img { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  svg { position: absolute; left: 12px; bottom: 12px; width: 48px; height: 48px; transition: transform .25s cubic-bezier(.22,1,.36,1); }
+  circle { fill: var(--tinta); }
+  path { fill: var(--lilac); }
+  a:hover svg { transform: scale(1.12); }
+  a:focus-visible { outline-offset: -6px; outline-color: var(--lilac); }
+  strong { font-size: 17px; line-height: 1.35; }
+  @media (prefers-reduced-motion: reduce) { svg { transition: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('[data-yt], [data-corto]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    if (a.dataset.corto) {
+      const v = document.createElement('video');
+      v.src = a.dataset.corto; v.controls = true; v.playsInline = true;
+      v.setAttribute('aria-label', a.getAttribute('aria-label')!.replace('Ver: ', ''));
+      a.replaceWith(v); v.focus(); v.play().catch(() => {});
+      return;
+    }
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.yt}?autoplay=1&rel=0`;
+    f.title = a.getAttribute('aria-label')!.replace('Ver: ', '');
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    a.replaceWith(f); f.focus();
+  }));
+</script>

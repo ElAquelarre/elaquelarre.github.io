@@ -104,10 +104,69 @@ content:
         description: Todas las que quieran mostrar en la página del evento. Livianas, por favor.
         options:
           rename: safe
+      - name: cabecera
+        label: Foto grande de arriba
+        type: image
+        description: Horizontal y con gente. El nombre del evento va encima. Si la dejas vacía, sale solo el texto.
+        options:
+          rename: safe
+      - name: con
+        label: Con quién lo hicimos
+        type: string
+        list: true
+      - name: momentosTitulo
+        label: Título de los momentos
+        type: string
+        description: Por ejemplo «A qué jugamos».
+      - name: momentos
+        label: Momentos
+        type: object
+        list: true
+        description: Dos o tres cosas que pasaron, cada una con su foto.
+        fields:
+          - name: titulo
+            label: Título
+            type: string
+            required: true
+          - name: texto
+            label: Qué fue
+            type: text
+            required: true
+          - name: media
+            label: Foto (o clip .mp4 guardado en la web)
+            type: string
+            required: true
+            description: Por ejemplo /media/watchparty-spike.webp
+          - name: alt
+            label: Qué se ve en la foto
+            type: string
+            required: true
+            description: Para quienes usan lector de pantalla.
+      - name: videos
+        label: Videos
+        type: object
+        list: true
+        description: Salen en la página del evento.
+        fields:
+          - name: id
+            label: Código del video
+            type: string
+            description: Las 11 letras que van después de «v=» en el enlace de YouTube.
+          - name: archivo
+            label: O video corto guardado en la web
+            type: string
+            description: Por ejemplo /media/cortos/samhain-2024.mp4. Si lo usas, deja vacío el código de YouTube.
+          - name: titulo
+            label: Título
+            type: string
+            required: true
+          - name: vertical
+            label: Es vertical (Short)
+            type: boolean
       - name: destacado
-        label: Destacar arriba en «Lo que hemos hecho»
-        type: boolean
-        default: false
+        label: Puesto entre los destacados
+        type: number
+        description: 1, 2 o 3 para que abra «Lo que hemos hecho». Vacío, va con los demás.
       - name: borrador
         label: Borrador (todavía no publicar)
         type: boolean

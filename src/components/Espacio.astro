@@ -1,0 +1,64 @@
+---
+// Cielo de fondo: estrellas en píxel (como la letra SCR-N) y destellos de la marca.
+// Se mueve un poco con el mouse. Quieto con «reducir movimiento». Va dentro de un bloque con position: relative.
+import Icono from './Icono.astro';
+// Azar con semilla: el cielo sale igual en cada compilación.
+let s = 27;
+const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+const capas = [{ n: 70, t: [2, 3], z: 6 }, { n: 32, t: [3, 5], z: 16 }].map((c) => ({
+  z: c.z,
+  puntos: Array.from({ length: c.n }, () => ({ x: azar() * 100, y: azar() * 100, t: Math.round(c.t[0] + azar() * (c.t[1] - c.t[0])), brilla: azar() < 0.4, d: (azar() * 5).toFixed(1), lila: azar() < 0.45 }))
+    // Sin puntos detrás del título, para que no parezcan tildes o comas
+    .filter((p) => !(p.x > 18 && p.x < 82 && p.y > 8 && p.y < 45)),
+}));
+---
+<div class="cielo" data-cielo aria-hidden="true">
+  {capas.map((c) => (
+    <div class="capa" style={`--z: ${c.z}px`}>
+      {c.puntos.map((p) => <i class:list={{ brilla: p.brilla, lila: p.lila }} style={`left: ${p.x.toFixed(1)}%; top: ${p.y.toFixed(1)}%; width: ${p.t}px; height: ${p.t}px; animation-delay: -${p.d}s`} />)}
+    </div>
+  ))}
+  <div class="capa" style="--z: 34px">
+    <Icono n="destello" class="astro e1" />
+    <Icono n="ocho" class="astro e2" />
+    <Icono n="trio" class="astro e3" />
+    <Icono n="destello" class="astro e4" />
+  </div>
+  <span class="fugaz"></span>
+</div>
+
+<style>
+  .cielo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse 70% 60% at 8% 0%, var(--purple), transparent 100%), radial-gradient(ellipse 75% 65% at 96% 100%, #8450B8, transparent 100%), var(--tinta); }
+  .capa { position: absolute; inset: -40px; transform: translate(calc(var(--mx, 0) * var(--z)), calc(var(--my, 0) * var(--z))); transition: transform .5s ease-out; }
+  i { position: absolute; background: #fff; }
+  i.lila { background: var(--lilac); }
+  .brilla { animation: brilla 5s steps(4) infinite; }
+  @keyframes brilla { 50% { opacity: .12; } }
+  .cielo :global(.astro) { position: absolute; height: auto; color: var(--lilac); animation: flota 9s ease-in-out infinite alternate; }
+  @keyframes flota { to { transform: translateY(-18px) rotate(5deg); } }
+  .cielo :global(.e1) { width: 54px; left: 22%; top: 60%; color: #fff; animation-duration: 7s; }
+  .cielo :global(.e2) { width: 40px; right: 13%; top: 24%; animation-duration: 8s; }
+  .cielo :global(.e3) { width: 92px; left: 9%; top: 24%; animation-duration: 11s; }
+  .cielo :global(.e4) { width: 44px; right: 17%; top: 64%; color: #fff; }
+  .fugaz { position: absolute; left: 78%; top: 6%; width: 150px; height: 3px; opacity: 0; background: linear-gradient(90deg, #fff, transparent); transform: rotate(-28deg); animation: fugaz 11s 3s ease-in infinite; }
+  @keyframes fugaz { 0% { opacity: 0; translate: 0 0; } 1% { opacity: 1; } 8% { opacity: 0; translate: -620px 330px; } 100% { opacity: 0; translate: -620px 330px; } }
+  /* En pantallas angostas los astros van arriba y abajo, para no pasar por detrás del texto */
+  @media (max-width: 1000px) {
+    .cielo :global(.e1) { width: 34px; left: 20%; top: auto; bottom: 90px; }
+    .cielo :global(.e2) { width: 28px; right: 16%; top: 74px; }
+    .cielo :global(.e3) { width: 62px; left: 14%; top: 66px; }
+    .cielo :global(.e4) { width: 40px; right: 16%; top: auto; bottom: 74px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .brilla, .cielo :global(.astro), .fugaz { animation: none; } .capa { transform: none; } }
+</style>
+
+<script>
+  if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    document.querySelectorAll<HTMLElement>('[data-cielo]').forEach((cielo) => {
+      cielo.parentElement!.addEventListener('pointermove', (e) => {
+        cielo.style.setProperty('--mx', String(0.5 - e.clientX / innerWidth));
+        cielo.style.setProperty('--my', String(0.5 - e.clientY / innerHeight));
+      });
+    });
+  }
+</script>

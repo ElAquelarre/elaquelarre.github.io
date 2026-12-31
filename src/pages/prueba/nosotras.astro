@@ -2,31 +2,50 @@
 import Prueba from '../../layouts/Prueba.astro';
 import { DISCORD, escribir } from '../../lib/correo';
 import Carta from '../../components/Carta.astro';
+import Reverso from '../../components/Reverso.astro';
+import Fotos from '../../components/Fotos.astro';
 import { getCollection } from 'astro:content';
 
 // Las directoras salen de las fichas reales de Autoras (Pages CMS).
 const orden = ['ichimon', 'gabriela', 'alejandra', 'ana-maria', 'alejabeta'];
+// Altura del clip en la carta, para que la cara quede al centro y no se corte el subtítulo.
+const foco: Record<string, string> = { gabriela: '46%', 'ana-maria': '62%' };
 const puesto = (id: string) => (orden.includes(id) ? orden.indexOf(id) : orden.length);
 const autoras = (await getCollection('autoras')).sort((a, b) => puesto(a.id) - puesto(b.id));
-const personas = [
-  ...autoras.map((a) => ({
-    tag: 'Directora',
-    nombre: a.data.usuario ?? a.data.nombre,
-    rol: a.data.rol ?? '',
-    lugar: 'Aquelarre',
-    foto: a.data.foto,
-    enlace: a.data.enlace,
-  })),
+
+// Solo fotos de grupo. Faltan más: las está buscando Morfin.
+const fotos = [
+  { src: '/media/sofa-academy-2024.webp', alt: 'Asistentes a la charla de Aquelarre en SOFA Academy posan juntas y saludan', pie: 'SOFA Academy, 2024', foco: '50% 60%' },
+  { src: '/media/watchparty-publico.webp', alt: 'El público celebra una jugada durante la watch party de VCT Américas', pie: 'Watch party de VCT, 2024' },
+  { src: '/media/samhain-2026-9045.webp', alt: 'Siete cosplayers posan juntas en el escenario de Samhain', pie: 'Samhain, 2026' },
+  { src: '/media/gat-2025-01.webp', alt: 'Cuatro integrantes de Aquelarre sentadas en un sofá frente al panel de GAT', pie: 'GAT, 2025' },
+  { src: '/media/watchparty-01.webp', alt: 'Tres directoras de Aquelarre sonríen con sus escarapelas en la watch party de VCT', pie: 'Watch party de VCT, 2024' },
+  { src: '/media/directoras-2024.webp', alt: 'Tres directoras de Aquelarre se ríen juntas en un parque', pie: 'Entre brujas, 2024', foco: '50% 25%' },
+  { src: '/media/superdome-2023.webp', alt: 'Cuatro amigas posan en las gradas del Superdome Bogotá', pie: 'Superdome Bogotá, 2023', foco: '50% 25%' },
 ];
 ---
 <Prueba title="Nosotras">
-  <section class="wrap row" style="gap: 40px; padding-top: 72px; padding-bottom: 56px; align-items: end">
-    <div style="flex: 3 1 480px; display: flex; flex-direction: column; gap: 20px">
+  <section class="wrap row" style="gap: 40px; padding-top: 72px; padding-bottom: 56px; align-items: center">
+    <div style="flex: 1 1 480px; display: flex; flex-direction: column; gap: 20px">
       <p class="kicker">Nosotras</p>
       <h1 class="titulo">Somos una comunidad de mujeres en el gaming.</h1>
       <p style="margin: 0; font-size: 20px; line-height: 1.7; max-width: 46ch">Aquelarre reúne a mujeres del gaming y la cultura geek en Colombia. Hacemos torneos, eventos y contenido, y cuidamos el espacio para que puedas llegar como eres. Empezamos en 2022 con un torneo de Valorant y en 2023 nos volvimos un proyecto de verdad.</p>
     </div>
-    <img src="/media/sofa-academy-2024.webp" alt="Grupo de asistentes a la charla de Aquelarre en SOFA Academy" style="flex: 2 1 280px; min-width: 0; height: 360px; object-fit: cover; border-radius: 16px" />
+    <div style="flex: 1 1 400px; min-width: 0"><Fotos fotos={fotos} /></div>
+  </section>
+
+  <section class="wrap" id="maestras" aria-labelledby="h-quienes" style="padding-top: 56px; padding-bottom: 72px; border-top: 1.5px solid var(--linea)">
+    <h2 id="h-quienes" class="sec" style="margin: 0 0 8px">Conoce a las maestras</h2>
+    <p style="margin: 0 0 32px; color: var(--muted); font-size: 18px">Somos las cinco directoras de Aquelarre. En el Discord nos dicen Brujas Maestras.</p>
+    <ul class="maestras" data-maestras>
+      {autoras.map((a) => (
+        <li class="lift" data-carta style={foco[a.id] && `--foco: ${foco[a.id]}`}>
+          <Carta nick={a.data.usuario ?? a.data.nombre} clase="Bruja Maestra" hace={a.data.rol} lugar={a.data.reverso ? 'Voltéala' : 'Aquelarre'} foto={a.data.foto} enlace={a.data.enlace} video={orden.includes(a.id) ? `/media/maestra-${a.id}${a.id === 'ichimon' ? '-carta' : ''}.mp4` : undefined} />
+          {a.data.reverso && <button type="button" class="voltear" data-voltear={a.id} aria-haspopup="dialog" aria-label={`Voltear la carta de ${a.data.usuario ?? a.data.nombre}`}></button>}
+        </li>
+      ))}
+    </ul>
+    {autoras.map((a, i) => a.data.reverso && <Reverso id={a.id} nick={a.data.usuario ?? a.data.nombre} numero={['I', 'II', 'III', 'IV', 'V'][i]} rol={a.data.rol} enlace={a.data.enlace} datos={a.data.reverso} />)}
   </section>
 
   <section class="wrap row" aria-labelledby="h-por" style="gap: 40px; padding-top: 56px; padding-bottom: 56px; border-top: 1.5px solid var(--linea)">
@@ -34,22 +53,6 @@ const personas = [
     <div style="flex: 2 1 420px; display: flex; flex-direction: column; gap: 16px; font-size: 18px; line-height: 1.7">
       <p style="margin: 0">Muchas mujeres se han sentido por fuera de la industria que más les gusta. Queremos que encuentren un lugar donde no tengan que explicar quiénes son para entrar.</p>
       <p style="margin: 0">Por eso hay reglas claras y moderación activa, en el Discord y en los eventos. El acoso, la discriminación y las burlas a otras mujeres no tienen espacio aquí.</p>
-    </div>
-  </section>
-
-  <section class="wrap" aria-labelledby="h-quienes" style="padding-top: 56px; padding-bottom: 72px; border-top: 1.5px solid var(--linea)">
-    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 32px">
-      <div>
-        <h2 id="h-quienes" style="margin: 0 0 8px; font-size: clamp(32px, 4vw, 52px); font-weight: 800; letter-spacing: -0.03em">Quiénes hacen el aquelarre</h2>
-        <p style="margin: 0; color: var(--muted); font-size: 18px">Cinco directoras, o Brujas Maestras, como nos dicen en el Discord.</p>
-      </div>
-    </div>
-    <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr))">
-      {personas.map((x) => (
-        <div class="lift" data-grupo="personas" data-tag={x.tag}>
-          <Carta nick={x.nombre} clase={x.tag} hace={x.rol} lugar={x.lugar} foto={x.foto} enlace={x.enlace} />
-        </div>
-      ))}
     </div>
   </section>
 
@@ -64,3 +67,40 @@ const personas = [
     </div>
   </section>
 </Prueba>
+
+<style>
+  .maestras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px; }
+  .maestras li { display: flex; position: relative; }
+  /* El botón cubre toda la carta; el enlace a Instagram queda por encima. */
+  .voltear { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 18px; background: none; cursor: pointer; }
+  .maestras :global(footer a) { position: relative; z-index: 1; }
+  /* En celular se pasan con el dedo, como un mazo. */
+  @media (max-width: 700px) {
+    .maestras { display: flex; gap: 16px; margin: 0 -16px; padding: 8px 16px 16px; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .maestras li { flex: 0 0 min(72vw, 270px); scroll-snap-align: center; }
+  }
+</style>
+
+<script>
+  // La carta cobra vida al pasar el mouse o al llegar con el teclado. En pantallas táctiles, la que está en el centro.
+  const mazo = document.querySelector<HTMLElement>('[data-maestras]');
+  if (mazo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const mover = (carta: Element, si: boolean) => {
+      const v = carta.querySelector('video');
+      if (!v) return;
+      if (si) v.play().then(() => v.classList.add('anda')).catch(() => {});
+      else { v.pause(); v.classList.remove('anda'); }
+    };
+    if (matchMedia('(hover: hover)').matches) {
+      for (const c of mazo.children) {
+        c.addEventListener('mouseenter', () => mover(c, true));
+        c.addEventListener('mouseleave', () => mover(c, false));
+        c.addEventListener('focusin', () => mover(c, true));
+        c.addEventListener('focusout', () => mover(c, false));
+      }
+    } else {
+      const mira = new IntersectionObserver((es) => es.forEach((e) => mover(e.target, e.isIntersecting)), { rootMargin: '-25% -49% -25% -49%' });
+      for (const c of mazo.children) mira.observe(c);
+    }
+  }
+</script>

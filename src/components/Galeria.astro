@@ -1,0 +1,125 @@
+---
+// Tira de fotos de un evento que se va moviendo sola. Se pausa al pasar el mouse o con el botón, y se puede arrastrar con el dedo.
+// Al tocar una foto se abre en grande. Si son tan pocas que caben todas, la tira se queda quieta.
+import sharp from 'sharp';
+interface Props { fotos: string[]; nombre: string }
+const { fotos, nombre } = Astro.props;
+const lista = await Promise.all(fotos.map(async (src) => {
+  const m = await sharp(`public${src}`).metadata().catch(() => null);
+  return { src, w: m?.width ?? 4, h: m?.height ?? 3 };
+}));
+---
+<div class="galeria" data-galeria>
+  <div class="tira" data-tira>
+    {lista.map((f, i) => (
+      <button type="button" data-foto={i} style={`--r: ${(f.w / f.h).toFixed(3)}`} aria-label={`Ampliar la foto ${i + 1} de ${lista.length}`}>
+        <img src={f.src} width={f.w} height={f.h} alt="" loading="lazy" draggable="false" />
+      </button>
+    ))}
+  </div>
+  <div class="mandos" data-mandos hidden>
+    <button type="button" class="icon" data-mover="-1" aria-label="Mover las fotos hacia atrás"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+    <button type="button" class="icon" data-pausa aria-label="Pausar las fotos"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="p" d="M6 4h4v16H6zM14 4h4v16h-4z" /><path class="m" d="M7 4l13 8-13 8z" /></svg></button>
+    <button type="button" class="icon" data-mover="1" aria-label="Mover las fotos hacia adelante"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+  </div>
+  <dialog aria-label={`Fotos: ${nombre}`}>
+    <img alt="" />
+    <div class="barra">
+      <button type="button" class="icon" data-paso="-1" aria-label="Foto anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+      <span class="meta" aria-live="polite"></span>
+      <button type="button" class="icon" data-paso="1" aria-label="Foto siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+      <button type="button" class="icon cerrar" data-cerrar aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    </div>
+  </dialog>
+</div>
+
+<style>
+  .galeria { --alto: clamp(230px, 32vw, 420px); }
+  /* De borde a borde de la pantalla */
+  .tira { display: flex; gap: 12px; width: 100vw; margin-left: calc(50% - 50vw); padding: 4px max(16px, 4vw); overflow-x: auto; scrollbar-width: none; }
+  .tira::-webkit-scrollbar { display: none; }
+  .tira :global(button) { flex: none; height: var(--alto); aspect-ratio: var(--r); padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--soft); cursor: zoom-in; }
+  .tira :global(button:focus-visible) { outline-offset: -5px; outline-color: var(--lilac); }
+  .tira :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.22,1,.36,1); }
+  .tira :global(button:hover img) { transform: scale(1.03); }
+  .mandos { display: flex; gap: 10px; margin-top: 18px; }
+  .m, .quieta .p { display: none; }
+  .quieta .m { display: block; }
+  dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 16px; border: 0; background: var(--tinta); color: #fff; }
+  dialog[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; }
+  dialog > img { width: 100%; height: 100%; object-fit: contain; }
+  .barra { position: relative; display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .barra .meta { min-width: 72px; text-align: center; color: #fff; }
+  .barra .icon { color: var(--lilac); border-color: var(--lilac); }
+  .barra .icon:focus-visible { outline-color: #fff; }
+  .cerrar { position: absolute; right: 0; }
+  @media (prefers-reduced-motion: reduce) { .tira :global(img) { transition: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-galeria]').forEach((g) => {
+    const fotos = [...g.querySelectorAll<HTMLButtonElement>('[data-foto]')];
+    const d = g.querySelector('dialog')!, img = d.querySelector('img')!, cuenta = d.querySelector('.meta')!;
+    let i = 0;
+    const ver = (n: number) => {
+      i = (n + fotos.length) % fotos.length;
+      img.src = fotos[i].querySelector('img')!.src;
+      img.alt = `Foto ${i + 1} del evento`;
+      cuenta.textContent = `${i + 1} de ${fotos.length}`;
+    };
+    const tira = g.querySelector<HTMLElement>('[data-tira]')!;
+    tira.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-foto]');
+      if (!b) return;
+      ver(Number(b.dataset.foto)); d.showModal(); document.body.style.overflow = 'hidden';
+    });
+    d.querySelectorAll<HTMLElement>('[data-paso]').forEach((b) => b.addEventListener('click', () => ver(i + Number(b.dataset.paso))));
+    d.querySelector('[data-cerrar]')!.addEventListener('click', () => d.close());
+    d.addEventListener('close', () => { document.body.style.overflow = ''; fotos[i].focus({ preventScroll: true }); });
+    d.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') ver(i + 1); if (e.key === 'ArrowLeft') ver(i - 1); });
+    let x = 0;
+    img.addEventListener('touchstart', (e) => { x = e.changedTouches[0].clientX; }, { passive: true });
+    img.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x; if (Math.abs(dx) > 45) ver(i + (dx < 0 ? 1 : -1)); });
+
+    // Movimiento: la tira se repite una vez, y al terminar la primera vuelta regresa al inicio sin que se note.
+    const mandos = g.querySelector<HTMLElement>('[data-mandos]')!, pausa = g.querySelector('[data-pausa]')!;
+    if (tira.scrollWidth <= tira.clientWidth + 2) return;
+    mandos.hidden = false;
+    const copias = fotos.map((b) => { const c = b.cloneNode(true) as HTMLElement; c.tabIndex = -1; c.setAttribute('aria-hidden', 'true'); return c; });
+    tira.append(...copias);
+    const vuelta = () => copias[0].offsetLeft - fotos[0].offsetLeft;
+    const VEL = 38; // píxeles por segundo
+    let quieta = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let encima = false, visible = false, espera = 0, pos = 0, antes = 0;
+    const pintar = () => { mandos.classList.toggle('quieta', quieta); pausa.setAttribute('aria-label', quieta ? 'Mover las fotos' : 'Pausar las fotos'); };
+    const paso = (t: number) => {
+      const dt = Math.min(t - antes, 60); antes = t;
+      if (!visible) return;
+      if (quieta || encima || d.open || t < espera) pos = tira.scrollLeft;
+      else { pos += (VEL * dt) / 1000; if (pos >= vuelta()) pos -= vuelta(); tira.scrollLeft = pos; }
+      requestAnimationFrame(paso);
+    };
+    const soltar = () => { espera = performance.now() + 1500; };
+    tira.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') encima = true; });
+    tira.addEventListener('pointerleave', () => { encima = false; });
+    tira.addEventListener('focusin', () => { if (tira.querySelector(':focus-visible')) encima = true; });
+    tira.addEventListener('focusout', () => { encima = false; });
+    tira.addEventListener('touchstart', () => { espera = Infinity; }, { passive: true });
+    tira.addEventListener('touchend', soltar); tira.addEventListener('touchcancel', soltar);
+    tira.addEventListener('wheel', soltar, { passive: true });
+    pausa.addEventListener('click', () => { quieta = !quieta; espera = 0; pintar(); });
+    mandos.querySelectorAll<HTMLElement>('[data-mover]').forEach((b) => b.addEventListener('click', () => {
+      const s = Number(b.dataset.mover), v = vuelta();
+      // Salta una vuelta entera (se ve igual) para tener siempre hacia dónde moverse.
+      if (s < 0 && tira.scrollLeft < tira.clientWidth) tira.scrollLeft += v;
+      if (s > 0 && tira.scrollLeft >= v) tira.scrollLeft -= v;
+      soltar();
+      tira.scrollBy({ left: s * Math.min(tira.clientWidth * 0.7, 900), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }));
+    pintar();
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !visible) { visible = true; antes = performance.now(); requestAnimationFrame(paso); }
+      visible = e.isIntersecting;
+    }).observe(tira);
+  });
+</script>

@@ -1,5 +1,6 @@
 ---
 import Prueba from '../../../layouts/Prueba.astro';
+import Comentarios from '../../../components/Comentarios.astro';
 import AutoraTag from '../../../components/Autora.astro';
 import { notasPublicadas, fechaBonita, minutosLectura, relacionadas, type Nota } from '../../../lib/notas';
 
@@ -51,6 +52,7 @@ const jsonld = {
       <button type="button" class="btn" data-copiar={url}>Copiar enlace</button>
     </div>
   </article>
+  <Comentarios nota={nota.id} />
 
   {otras.length > 0 && (
     <section class="wrap" aria-labelledby="h-mas" style="padding-top: 48px; padding-bottom: 64px; border-top: 1.5px solid var(--linea)">

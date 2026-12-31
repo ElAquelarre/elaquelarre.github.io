@@ -1,0 +1,1073 @@
+---
+// El grimorio: gestión de las maestras (objetivos, proyectos, tareas, calendario, reuniones y equipo). Tareas, eventos y publicaciones son la misma lista vista de varias formas.
+// Por dentro se sigue llamando «caldero», su primer nombre.
+// Con cuenta de maestra guarda en Supabase, donde las reglas solo dejan pasar a maestras. Desde «Ver como», sin serlo, usa datos de ejemplo.
+// Estructura inspirada en «Fernly», pieza gratuita de Code and Chill, rehecha con la marca. Todos los números salen de las tareas guardadas.
+import Carta from './Carta.astro';
+interface Puesto { id: string; nick: string; clase: string; hace?: string | null; lugar: string; foto?: string | null; vende: string[] }
+interface Props { maestras: { id: string; nick: string }[]; puestos: Puesto[]; deEjemplo: boolean }
+const { maestras, puestos, deEjemplo } = Astro.props;
+const clases = [['', 'Todas'], ['Creadora', 'Creadoras'], ['Cosplayer', 'Cosplayers'], ['Tienda', 'Tiendas']].map(([v, t]) => [v, t, puestos.filter((p) => !v || p.clase === v).length] as const);
+const tipos = [['tarea', 'Tarea'], ['evento', 'Evento'], ['publicacion', 'Publicación'], ['fecha', 'Fecha especial']];
+const estadosP = [['idea', 'Idea'], ['curso', 'En curso'], ['pausa', 'En pausa'], ['listo', 'Realizado']];
+const estadosO = [['pendiente', 'No iniciado'], ['curso', 'En progreso'], ['listo', 'Logrado']];
+const estados = [['pendiente', 'Por hacer'], ['curso', 'En curso'], ['lista', 'Lista']];
+const vistas = [
+  ['resumen', 'Resumen', 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z'],
+  ['objetivos', 'Objetivos', 'M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l8-8M16 4v4h4'],
+  ['proyectos', 'Proyectos', 'M3 6h7l2 3h9v11H3z'],
+  ['tareas', 'Tareas', 'M4 6l2 2 3-4M4 16l2 2 3-4M13 7h7M13 17h7'],
+  ['calendario', 'Calendario', 'M4 6h16v14H4zM4 11h16M8 3v5M16 3v5'],
+  ['reuniones', 'Reuniones', 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5'],
+  ['equipo', 'Equipo', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3.5 2.7 3.5 5.5'],
+  ['mercado', 'Mercado', 'M5 8h14l1 12H4zM9 11V7a3 3 0 0 1 6 0v4'],
+];
+---
+<div class="caldero" data-caldero>
+  <aside>
+    <p class="kicker">Solo maestras</p>
+    <h1 class="titulo" tabindex="-1">El grimorio</h1>
+    <nav aria-label="El grimorio">
+      {vistas.map(([v, t, d], i) => <button type="button" data-c-ver={v} aria-current={i === 0 ? 'true' : undefined}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>{t}{v === 'tareas' && <span class="globo" data-c-abiertas></span>}{v === 'mercado' && !deEjemplo && <span class="globo">{puestos.length}</span>}</button>)}
+      <button type="button" data-ir="revisar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l2-5h12l2 5M4 9h16M5 9v11h14V9M9 20v-6h6v6" /></svg>Puestos por revisar</button>
+    </nav>
+  </aside>
+
+  <div class="marco">
+    <div class="arriba">
+      <label class="buscar"><span class="oculto">Buscar en el grimorio</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.500 4.500" /></svg><input type="search" placeholder="Buscar" autocomplete="off" data-c-buscar /></label>
+      <button type="button" class="btn" data-c-nuevo>Nuevo proyecto</button>
+      <button type="button" class="btn dark" data-c-nueva>Agregar</button>
+    </div>
+    <p class="aviso-c" role="status" data-c-aviso></p>
+
+    <div class="barra" data-c-filtros hidden>
+      <div class="pastillas" role="group" aria-label="Qué mostrar">
+        {[['', 'Todas'], ['semana', 'Esta semana'], ['tarde', 'Atrasadas'], ['nadie', 'Sin asignar']].map(([v, t]) => <button type="button" data-c-corte={v} aria-pressed={v === '' ? 'true' : 'false'}>{t}</button>)}
+      </div>
+      <div class="filtros">
+        <label>Proyecto<select data-c-proyecto></select></label>
+        <label>Quién<select data-c-quien><option value="">Todas</option>{maestras.map((m) => <option value={m.id}>{m.nick}</option>)}</select></label>
+        <button type="button" class="enlace" data-c-editar-proyecto hidden>Editar proyecto</button>
+      </div>
+    </div>
+
+    <div class="resumen" data-c-panel="resumen">
+      <section class="dato fuerte"><h2>Abiertas</h2><strong data-n="abiertas"></strong><p data-n="semana"></p></section>
+      <section class="dato"><h2>En curso</h2><strong data-n="curso"></strong><p data-n="curso-t"></p></section>
+      <section class="dato"><h2>Listas</h2><strong data-n="listas"></strong><p data-n="total"></p></section>
+      <section class="dato"><h2>Atrasadas</h2><strong data-n="tarde"></strong><p data-n="tarde-t"></p><button type="button" class="enlace" data-c-ver-tarde>Ver cuáles</button></section>
+
+      <section class="tarjeta semana-c"><h2>Esta semana</h2><div class="barras" data-c-barras></div><p class="leyenda"><span><i class="lleno"></i>Lista</span><span><i class="rayas"></i>Por terminar</span></p></section>
+      <section class="tarjeta proximo"><h2>Lo próximo</h2><div data-c-proximo></div></section>
+      <section class="tarjeta proyectos"><h2>Proyectos</h2><ul data-c-proyectos></ul></section>
+      <section class="tarjeta equipo"><h2>Quién lleva qué</h2><ul data-c-equipo>
+        {maestras.map((m) => <li><button type="button" data-c-maestra={m.id}><img src={`/media/maestra-${m.id}.webp`} alt="" width="44" height="44" loading="lazy" /><span><b>{m.nick}</b><small></small></span></button></li>)}
+      </ul></section>
+      <section class="tarjeta avance"><h2>Avance</h2>
+        <div class="medidor"><svg viewBox="0 0 200 112" role="img" data-c-medidor>
+          <defs><pattern id="rayas-c" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" class="p-fondo" /><rect width="3" height="7" class="p-raya" /></pattern></defs>
+          {['pista', 'curso', 'lista'].map((c) => <path class={c} d="M18 100a82 82 0 0 1 164 0" pathLength="100" />)}
+        </svg><p><strong data-n="avance"></strong><span>terminado</span></p></div>
+        <p class="leyenda"><span><i class="lleno"></i>Lista</span><span><i class="rayas"></i>En curso</span><span><i class="hueco"></i>Por hacer</span></p>
+      </section>
+    </div>
+
+    <div data-c-panel="objetivos" hidden><ul class="fichas" data-c-objetivos></ul></div>
+    <div data-c-panel="proyectos" hidden><ul class="fichas" data-c-todos-proyectos></ul></div>
+
+    <div class="columnas" data-c-panel="tareas" hidden>
+      {estados.map(([v, t]) => <section class="columna" data-estado-c={v} aria-label={t}><h2>{t} <span class="globo" data-c-cuenta></span></h2><ul></ul></section>)}
+    </div>
+
+    <div class="agenda" data-c-panel="calendario" hidden>
+      <section class="tarjeta">
+        <div class="cual">
+          <button type="button" role="switch" aria-checked="false" aria-label="Ver el calendario de publicación" data-c-cambio><span>Realización</span><i class="riel-c"></i><span>Publicación</span></button>
+          <p data-c-cual></p>
+        </div>
+        <div class="mes"><button type="button" class="icon" data-c-mes="-1" aria-label="Mes anterior">←</button><h2 data-c-titulo-mes aria-live="polite"></h2><button type="button" class="icon" data-c-mes="1" aria-label="Mes siguiente">→</button></div>
+        <div class="semana" aria-hidden="true">{['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => <span>{d}</span>)}</div>
+        <ol class="dias" data-c-dias></ol>
+      </section>
+      <div class="lado">
+        <section class="tarjeta"><h2 data-c-titulo-dia aria-live="polite"></h2><ul class="lista-c" data-c-del-dia></ul><button type="button" class="btn" data-c-agregar-dia>Agregar este día</button></section>
+        <section class="tarjeta"><h2>Lo que viene</h2><ul class="lista-c" data-c-viene></ul></section>
+        <section class="tarjeta" data-c-sin-dia hidden><h2></h2><ul class="lista-c"></ul></section>
+      </div>
+    </div>
+
+    <div data-c-panel="reuniones" hidden><ul class="actas" data-c-reuniones></ul></div>
+
+    <div data-c-panel="equipo" hidden>
+      <ul class="directorio">
+        {maestras.map((m) => <li class="tarjeta" data-c-integrante={m.id}>
+          <img src={`/media/maestra-${m.id}.webp`} alt="" width="84" height="84" loading="lazy" />
+          <div><h2>{m.nick}</h2><p class="rol"></p></div>
+          <p class="hace"></p>
+          <a class="correo"></a>
+          <div class="acciones"><button type="button" class="btn" data-c-sus-tareas></button><button type="button" class="enlace" data-c-editar-integrante aria-label={`Editar a ${m.nick}`}>Editar</button></div>
+        </li>)}
+      </ul>
+    </div>
+
+    {/* Mercado: quién está publicada hoy. Al tocar una carta se abre su puesto, igual que lo ven las brujas (la ventana vive en comunidad.astro). */}
+    <div data-c-panel="mercado" hidden>
+      <div class="barra">
+        <h2>Publicadas en el mercadillo</h2>
+        <div class="pastillas" role="group" aria-label="Qué puestos mostrar">
+          {clases.map(([v, t, n]) => <button type="button" data-c-clase={v} aria-pressed={v === '' ? 'true' : 'false'}>{t} ({n})</button>)}
+        </div>
+      </div>
+      {deEjemplo && <p class="nota-m">Todavía no hay nadie publicada: estas cartas son de ejemplo.</p>}
+      <ul class="publicadas">
+        {puestos.map((p) => <li data-c-puesto={p.clase} data-busca={[p.nick, p.clase, p.hace, p.lugar, ...p.vende].join(' ')}>
+          <Carta nick={p.nick} clase={p.clase} hace={p.hace} lugar={p.lugar} foto={p.foto} />
+          <button type="button" data-abrir={p.id} aria-label={`Ver el puesto de ${p.nick}, ${p.clase}`}></button>
+        </li>)}
+      </ul>
+      <p class="vacio" role="status" data-c-sin-puestos></p>
+    </div>
+  </div>
+
+  <dialog data-c-ficha aria-labelledby="h-ficha">
+    <form>
+      <h3 id="h-ficha"></h3>
+      <label>Qué es<input name="titulo" required maxlength="120" autocomplete="off" /></label>
+      <div class="dos">
+        <label>Tipo<select name="tipo">{tipos.map(([v, t]) => <option value={v}>{t}</option>)}</select></label>
+        <label>Estado<select name="estado">{estados.map(([v, t]) => <option value={v}>{t}</option>)}</select></label>
+        <label>Proyecto<select name="proyecto"></select></label>
+        <label>Quién<select name="responsable"><option value="">Sin asignar</option>{maestras.map((m) => <option value={m.id}>{m.nick}</option>)}</select></label>
+        <label data-c-se-hace hidden>Se hace<input type="date" name="se_hace" /></label>
+        <label><span data-c-nombre-fecha>Fecha</span><input type="date" name="fecha" /></label>
+      </div>
+      <label>Notas<textarea name="notas" rows="4" maxlength="2000"></textarea></label>
+      <p class="falla" role="alert"></p>
+      <div class="acciones"><button type="submit" class="btn dark">Guardar</button><button type="button" class="btn" data-c-cerrar>Cancelar</button><button type="button" class="enlace" data-c-borrar>Borrar</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="ancha" data-c-ficha-proyecto aria-labelledby="h-proyecto">
+    <form>
+      <h3 id="h-proyecto"></h3>
+      <label>Nombre<input name="nombre" required maxlength="60" autocomplete="off" /></label>
+      <label>De qué se trata<textarea name="descripcion" rows="2" maxlength="1000"></textarea></label>
+      <div class="dos">
+        <label>Estado<select name="estado">{estadosP.map(([v, t]) => <option value={v}>{t}</option>)}</select></label>
+        <label>Objetivo al que aporta<select name="objetivo"></select></label>
+        <label>Empieza<input type="date" name="inicio" /></label>
+        <label>Termina<input type="date" name="fin" /></label>
+      </div>
+      <fieldset class="checklist" data-c-lista-proyecto><legend>Checklist</legend></fieldset>
+      <p class="falla" role="alert"></p>
+      <div class="acciones"><button type="submit" class="btn dark">Guardar</button><button type="button" class="btn" data-c-cerrar>Cancelar</button><button type="button" class="enlace" data-c-archivar>Archivar</button></div>
+    </form>
+  </dialog>
+
+  <dialog data-c-ficha-objetivo aria-labelledby="h-objetivo">
+    <form>
+      <h3 id="h-objetivo"></h3>
+      <label>Objetivo<input name="titulo" required maxlength="120" autocomplete="off" /></label>
+      <label>Cómo sabemos que se logró<textarea name="indicador" rows="2" maxlength="400"></textarea></label>
+      <div class="dos">
+        <label>Vamos en<input type="number" name="actual" min="0" step="any" inputmode="decimal" /></label>
+        <label>Meta (número)<input type="number" name="meta" min="0" step="any" inputmode="decimal" /></label>
+        <label>Empieza<input type="date" name="inicio" /></label>
+        <label>Termina<input type="date" name="fin" /></label>
+        <label>Estado<select name="estado">{estadosO.map(([v, t]) => <option value={v}>{t}</option>)}</select></label>
+      </div>
+      <p class="falla" role="alert"></p>
+      <div class="acciones"><button type="submit" class="btn dark">Guardar</button><button type="button" class="btn" data-c-cerrar>Cancelar</button><button type="button" class="enlace" data-c-borrar-este>Borrar</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="ancha" data-c-ficha-reunion aria-labelledby="h-reunion">
+    <form>
+      <h3 id="h-reunion"></h3>
+      <div class="dos">
+        <label>Reunión<input name="titulo" required maxlength="120" autocomplete="off" /></label>
+        <label>Fecha<input type="date" name="fecha" required /></label>
+      </div>
+      <fieldset class="quienes"><legend>Quiénes fueron</legend>{maestras.map((m) => <label><input type="checkbox" name="asistentes" value={m.id} />{m.nick}</label>)}</fieldset>
+      <fieldset class="checklist" data-c-lista-antes><legend>Quedó pendiente de antes</legend></fieldset>
+      <label>De qué hablamos<textarea name="hablado" rows="5" maxlength="6000"></textarea></label>
+      <label>Qué decidimos<textarea name="decisiones" rows="3" maxlength="4000"></textarea></label>
+      <fieldset class="checklist" data-c-lista-reunion><legend>Compromisos: quién hace qué</legend></fieldset>
+      <p class="falla" role="alert"></p>
+      <div class="acciones"><button type="submit" class="btn dark">Guardar</button><button type="button" class="btn" data-c-cerrar>Cancelar</button><button type="button" class="enlace" data-c-borrar-este>Borrar</button></div>
+    </form>
+  </dialog>
+
+  <dialog data-c-ficha-equipo aria-labelledby="h-equipo">
+    <form>
+      <h3 id="h-equipo"></h3>
+      <label>Rol principal<input name="rol" maxlength="80" autocomplete="off" /></label>
+      <label>Correo<input type="email" name="correo" maxlength="120" autocomplete="off" /></label>
+      <label>Responsabilidades<textarea name="responsabilidades" rows="3" maxlength="400"></textarea></label>
+      <p class="falla" role="alert"></p>
+      <div class="acciones"><button type="submit" class="btn dark">Guardar</button><button type="button" class="btn" data-c-cerrar>Cancelar</button></div>
+    </form>
+  </dialog>
+</div>
+
+<style is:global>
+  /* Global porque casi todo lo pinta el script; todo queda dentro de .caldero */
+  .caldero {
+    --marco: #F1E3FF; --carta: #fff; --acento: var(--purple); --hueco: #E3D3F2; --borde: #D9C2EE;
+    display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 24px; align-items: start;
+    h1.titulo { font-size: clamp(32px, 3vw, 44px); &:focus { outline: none; } }
+    .kicker { font-size: 21px; }
+    h2 { margin: 0; font-size: 19px; line-height: 1.2; text-transform: uppercase; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    aside { position: sticky; top: 24px; }
+    nav { display: grid; gap: 4px; margin-top: 24px; }
+    nav button { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: var(--ink); font: 500 16px/1.2 var(--f-texto); text-align: left; cursor: pointer; }
+    nav svg { flex: none; }
+    nav button:hover { background: var(--marco); }
+    nav button[aria-current] { background: var(--btn); color: var(--btn-txt); font-weight: 700; }
+    .globo { min-width: 26px; padding: 3px 8px; border-radius: 999px; background: var(--marco); color: var(--ink); font: 600 14px/1.3 var(--f-texto); text-align: center; }
+    nav .globo { margin-left: auto; }
+    .globo:empty { display: none; }
+
+    .marco { min-width: 0; padding: 20px; border-radius: 28px; background: var(--marco); }
+    .arriba { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    .buscar { position: relative; flex: 1 1 220px; }
+    .buscar svg { position: absolute; left: 16px; top: 13px; pointer-events: none; }
+    .buscar input { padding-left: 46px; border-radius: 999px; border-color: transparent; background: var(--carta); }
+    .aviso-c { margin: 0 0 16px; font-weight: 600; &:empty { display: none; } }
+    label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; min-width: 0; }
+    input, select, textarea { width: 100%; min-height: 46px; padding: 0 14px; border: 1.5px solid var(--linea); border-radius: 10px; background: var(--bg); color: inherit; font: 400 16px var(--f-texto); }
+    textarea { padding: 12px 14px; resize: vertical; }
+    .enlace { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 16px var(--f-texto); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .barra { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; margin-bottom: 20px; }
+    .pastillas { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 24px; background: var(--carta); }
+    .pastillas button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 500 15px var(--f-texto); cursor: pointer; }
+    .pastillas button:hover { background: var(--marco); }
+    .pastillas button[aria-pressed='true'] { background: var(--btn); color: var(--btn-txt); font-weight: 700; }
+    .filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+    .filtros select { min-width: 150px; border-color: transparent; background: var(--carta); }
+
+    .tarjeta, .dato { min-width: 0; padding: 20px; border-radius: 20px; background: var(--carta); }
+    .tarjeta > h2 { margin-bottom: 16px; }
+    .vacio { margin: 0; color: var(--muted); }
+
+    .resumen { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .dato { grid-column: span 3; display: flex; flex-direction: column; min-height: 168px; }
+    .dato strong { margin: 10px 0 4px; font: 800 clamp(40px, 4.4vw, 60px)/1 var(--f-titulo); color: var(--titulo); }
+    .dato p { margin: auto 0 0; font-size: 15px; line-height: 1.35; }
+    .dato .enlace { align-self: flex-start; }
+    .dato.fuerte { background: radial-gradient(ellipse 90% 120% at 100% 100%, #8F55C9 0%, transparent 70%), var(--purple); color: #fff; h2, strong { color: #fff; } }
+    .semana-c { grid-column: span 7; }
+    .proximo { grid-column: span 5; display: flex; flex-direction: column; }
+    .proyectos, .equipo, .avance { grid-column: span 4; }
+
+    .barras { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+    .barras button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 6px 0; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 500 14px/1.2 var(--f-texto); cursor: pointer; }
+    .barras button:hover { background: var(--marco); }
+    .barras .hoy small { padding: 2px 7px; border-radius: 999px; background: var(--btn); color: var(--btn-txt); }
+    .barras small { padding: 2px 0; font-size: 14px; }
+    .barras .palo { display: flex; flex-direction: column; justify-content: end; gap: 2px; width: min(24px, 70%); height: 120px; }
+    .barras .palo i { display: block; min-height: 6px; }
+    .barras .palo i:first-child { border-radius: 4px 4px 0 0; }
+    .barras .nada { height: 6px; background: var(--hueco); }
+    .lleno { background: var(--acento); }
+    .rayas { background: repeating-linear-gradient(45deg, var(--acento) 0 2px, var(--hueco) 2px 6px); }
+    .hueco { background: var(--hueco); }
+    .leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; font-size: 14px; }
+    .leyenda span { display: inline-flex; align-items: center; gap: 8px; }
+    .leyenda i { width: 14px; height: 14px; border-radius: 4px; }
+
+    .proximo > div { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 6px; }
+    .proximo strong { font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+    .proximo p { margin: 0; }
+    .proximo .btn { margin-top: auto; }
+
+    .proyectos ul, .equipo ul { display: grid; gap: 4px; }
+    .proyectos li button, .equipo li button { display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); margin: 0 -8px; min-height: 52px; padding: 8px; border: 0; border-radius: 14px; background: none; color: var(--ink); font: 400 16px/1.3 var(--f-texto); text-align: left; cursor: pointer; }
+    .proyectos li button:hover, .equipo li button:hover { background: var(--marco); }
+    .proyectos li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+    .proyectos b, .equipo b { font-weight: 600; overflow-wrap: anywhere; }
+    .proyectos small, .equipo small { display: block; font-size: 14px; color: var(--muted); }
+    .riel { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--hueco); overflow: hidden; i { display: block; height: 100%; background: var(--acento); } }
+    .equipo img { width: 44px; height: 44px; border-radius: 999px; object-fit: cover; flex: none; }
+
+    .medidor { position: relative; max-width: 260px; margin: 0 auto; }
+    .medidor svg { display: block; width: 100%; }
+    .medidor path { fill: none; stroke-width: 24; stroke: var(--hueco); }
+    .medidor .lista { stroke: var(--acento); }
+    .medidor .curso { stroke: url(#rayas-c); }
+    .p-fondo { fill: var(--hueco); }
+    .p-raya { fill: var(--acento); }
+    .medidor p { position: absolute; inset: auto 0 0; margin: 0; text-align: center; line-height: 1.2; }
+    .medidor strong { display: block; font: 800 34px/1 var(--f-titulo); color: var(--titulo); }
+    .avance .leyenda { justify-content: center; }
+
+    .columnas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .columna { min-height: 280px; padding: 14px; border-radius: 20px; border: 2px dashed transparent; background: color-mix(in srgb, var(--carta) 55%, transparent); }
+    .columna.encima { border-color: var(--acento); }
+    .columna h2 { display: flex; align-items: center; justify-content: space-between; margin: 4px 4px 14px; }
+    .columna .globo { background: var(--carta); }
+    .columna ul { display: grid; gap: 10px; }
+    .columna .vacio { padding: 14px 4px; }
+    .ficha-t { position: relative; display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--carta); cursor: grab; }
+    .ficha-t:hover { box-shadow: 0 0 0 2px var(--acento); }
+    .abre { padding: 0; border: 0; background: none; color: var(--ink); font: 600 17px/1.3 var(--f-texto); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+    .ficha-t .abre::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
+    .ficha-t .abre:focus-visible { outline: none; &::after { outline: 3px solid var(--ink); outline-offset: 2px; } }
+    .marcas { display: flex; flex-wrap: wrap; gap: 6px; }
+    .marca-t { padding: 3px 10px; border-radius: 999px; background: var(--marco); color: var(--ink); font-size: 14px; line-height: 1.4; }
+    .marca-t.evento { background: var(--purple); color: #fff; }
+    .marca-t.publicacion { background: var(--lilac); color: var(--tinta); }
+    .marca-t.tarde { background: var(--tinta); color: #fff; font-weight: 700; }
+    .pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+    .pie .quien { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+    .pie img { width: 30px; height: 30px; border-radius: 999px; object-fit: cover; flex: none; }
+    .pie select { position: relative; z-index: 1; width: auto; min-height: 44px; padding: 0 8px; border-color: var(--borde); border-radius: 12px; background: var(--carta); font-size: 14px; font-weight: 500; cursor: pointer; }
+
+    .agenda { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+    .lado { display: grid; gap: 16px; }
+    .lado .btn { width: 100%; margin-top: 16px; }
+    .cual { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1.5px solid var(--borde); }
+    .cual p { margin: 0; font-size: 15px; color: var(--muted); }
+    .cual button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: 500 16px/1 var(--f-texto); cursor: pointer; }
+    .cual [aria-checked='false'] span:first-child, .cual [aria-checked='true'] span:last-child { color: var(--titulo); font-weight: 800; }
+    .riel-c { position: relative; flex: none; width: 54px; height: 30px; border-radius: 999px; background: var(--btn); }
+    .riel-c::after { content: ''; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 999px; background: var(--btn-txt); transition: transform .25s cubic-bezier(.22,1,.36,1); }
+    .cual [aria-checked='true'] .riel-c::after { transform: translateX(24px); }
+    @media (prefers-reduced-motion: reduce) { .riel-c::after { transition: none; } }
+    .mes { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .mes h2 { font-size: clamp(19px, 2.2vw, 26px); text-align: center; }
+    .semana, .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .semana { margin-bottom: 6px; font-family: var(--f-pixel); font-size: 17px; text-align: center; }
+    .dias { margin: 0; padding: 0; list-style: none; }
+    .dia { display: flex; flex-direction: column; gap: 4px; width: 100%; height: 100%; min-height: 92px; padding: 6px; border: 2px solid transparent; border-radius: 12px; background: color-mix(in srgb, var(--marco) 45%, transparent); color: var(--ink); font: 400 13px/1.3 var(--f-texto); text-align: left; cursor: pointer; }
+    .dia:hover { border-color: var(--borde); }
+    .dia[aria-pressed='true'] { border-color: var(--acento); }
+    .dia > b { align-self: flex-start; min-width: 26px; padding: 2px 5px; border-radius: 999px; font-size: 15px; text-align: center; }
+    .dia.hoy > b { background: var(--btn); color: var(--btn-txt); }
+    .dia .cosa { display: block; width: 100%; padding: 2px 6px; border-radius: 6px; background: var(--carta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dia .cosa.evento { background: var(--purple); color: #fff; }
+    .dia .cosa.publicacion { background: var(--lilac); color: var(--tinta); }
+    .cosa.hecha { text-decoration: line-through; }
+    .lista-c { display: grid; gap: 14px; }
+    .lista-c li { position: relative; padding-left: 14px; }
+    .lista-c li::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 4px; background: var(--hueco); }
+    .lista-c li.evento::before { background: var(--acento); }
+    .lista-c li.publicacion::before { background: var(--lilac); }
+    .lista-c li.vacio { padding-left: 0; &::before { content: none; } }
+    .lista-c .abre { display: block; width: 100%; min-height: 28px; font-size: 16px; &:hover { text-decoration: underline; } }
+    .lista-c small { display: block; font-size: 14px; color: var(--muted); }
+
+    .fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+    .ficha-g { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px; border-radius: 20px; background: var(--carta); }
+    .ficha-g:hover { box-shadow: 0 0 0 2px var(--acento); }
+    .ficha-g .abre { font-size: 19px; }
+    .ficha-g .abre::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
+    .ficha-g .abre:focus-visible { outline: none; &::after { outline: 3px solid var(--ink); outline-offset: 2px; } }
+    .ficha-g p { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+    .ficha-g .abajo { display: grid; gap: 8px; width: 100%; margin-top: auto; padding-top: 6px; }
+    .ficha-g .cifra strong { font: 800 34px/1 var(--f-titulo); color: var(--titulo); }
+    .ficha-g .cifra { font-size: 16px; }
+    .marca-t.va { background: var(--lilac); color: var(--tinta); }
+    .marca-t.hecho { background: var(--purple); color: #fff; }
+
+    .actas { display: grid; gap: 14px; }
+    .actas details { border-radius: 20px; background: var(--carta); }
+    .actas summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 18px 20px; border-radius: 20px; cursor: pointer; list-style: none; }
+    .actas summary::-webkit-details-marker { display: none; }
+    .actas summary::after { content: '+'; margin-left: auto; font: 700 24px/1 var(--f-texto); }
+    .actas [open] summary::after { content: '−'; }
+    .actas summary b { font-size: 19px; overflow-wrap: anywhere; }
+    .actas summary span { color: var(--muted); font-size: 15px; }
+    .acta { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px 32px; padding: 0 20px 20px; }
+    .acta h3 { margin: 0 0 6px; font-size: 17px; }
+    .acta p { margin: 0 0 18px; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
+    .acta .lista-c small { margin-top: 2px; }
+    .acta .acciones { grid-column: 1 / -1; }
+    .marca-t.reunion, .dia .cosa.reunion { background: var(--mist); color: var(--tinta); }
+    .lista-c li.reunion::before { background: var(--mist); }
+
+    .directorio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+    .directorio li { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 14px 16px; align-items: center; }
+    .directorio img { width: 84px; height: 84px; border-radius: 999px; object-fit: cover; }
+    .directorio li > :nth-child(n + 3) { grid-column: 1 / -1; }
+    .directorio p { margin: 0; line-height: 1.4; }
+    .directorio .rol { margin-top: 4px; font-weight: 600; }
+    .directorio .hace { align-self: start; }
+    .directorio .correo { min-width: 0; padding: 10px 0; color: inherit; overflow-wrap: anywhere; text-underline-offset: 3px; }
+
+    fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+    input[type='checkbox'] { flex: none; width: 22px; min-height: 22px; height: 22px; margin: 0; padding: 0; accent-color: var(--purple); }
+    .quienes label { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; margin-right: 18px; font-weight: 400; }
+    .checklist li { display: flex; align-items: center; gap: 10px; border-bottom: 1.5px solid var(--borde); }
+    .checklist li label { flex: 1; flex-direction: row; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; font-weight: 400; overflow-wrap: anywhere; cursor: pointer; }
+    .checklist li small { display: block; font-size: 14px; color: var(--muted); }
+    .checklist :checked + span > b { text-decoration: line-through; }
+    .checklist b { font-weight: 500; }
+    .checklist .sumar { display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px auto; gap: 8px; margin-top: 10px; }
+    .ancha { width: min(780px, calc(100% - 32px)); }
+    .ancha .dos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+
+    .nota-m { margin: 0 0 16px; font-weight: 600; }
+    .publicadas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 20px; }
+    .publicadas li { position: relative; width: 100%; max-width: 270px; }
+    .publicadas li > button { position: absolute; inset: 0; border: 0; border-radius: 18px; background: none; cursor: pointer; }
+    .publicadas .carta { transition: transform .35s cubic-bezier(.22,1,.36,1); }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) { .publicadas li:hover > .carta { transform: translateY(-6px); } }
+
+    dialog { width: min(620px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 28px; border: 2px solid var(--linea); border-radius: 22px; background: var(--bg); color: var(--ink); overflow-y: auto; }
+    dialog::backdrop { background: rgb(24 24 24 / .72); }
+    dialog form { display: flex; flex-direction: column; gap: 16px; }
+    h3 { margin: 0; font-size: 26px; }
+    .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+    .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .falla { margin: 0; font-weight: 600; &:empty { display: none; } }
+  }
+  :root[data-modo='noche'] .caldero { --marco: #302A38; --carta: #1E1B22; --acento: var(--lilac); --hueco: #4A3E59; --borde: #5D4A73; }
+  :root[data-modo='noche'] .caldero .marca-t.tarde { background: var(--mist); color: var(--tinta); }
+
+  @media (max-width: 1180px) {
+    .caldero {
+      grid-template-columns: minmax(0, 1fr); gap: 16px;
+      aside { position: static; }
+      nav { display: flex; flex-wrap: wrap; margin-top: 14px; }
+      nav button { padding: 0 16px; }
+      nav .globo { margin-left: 0; }
+    }
+  }
+  @media (max-width: 860px) {
+    .caldero {
+      .dato { grid-column: span 6; min-height: 144px; }
+      .semana-c, .proximo, .proyectos, .equipo, .avance { grid-column: 1 / -1; }
+      .columnas, .agenda, .acta { grid-template-columns: minmax(0, 1fr); }
+      .columna { min-height: 0; }
+    }
+  }
+  @media (max-width: 560px) {
+    .caldero {
+      nav { display: grid; grid-template-columns: 1fr 1fr; }
+      nav button { padding: 0 10px; gap: 8px; font-size: 15px; }
+      .marco { margin: 0 -8px; padding: 12px; border-radius: 22px; }
+      .arriba .btn { flex: 1; padding: 0 12px; }
+      .buscar { flex-basis: 100%; }
+      .resumen { gap: 10px; }
+      .tarjeta, .dato { padding: 16px; }
+      .barras { gap: 4px; }
+      .checklist .sumar { grid-template-columns: minmax(0, 1fr); }
+      .pastillas { width: 100%; }
+      .pastillas button { flex: 1 1 auto; padding: 0 10px; }
+      .publicadas li { margin-inline: auto; }
+      .filtros { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+      .filtros select { min-width: 0; }
+      /* En celular cada día muestra puntos; lo que hay ese día sale debajo */
+      .semana, .dias { gap: 3px; }
+      .dia { min-height: 52px; flex-flow: row wrap; align-content: flex-start; justify-content: center; gap: 3px; padding: 3px 1px; }
+      .dia > b { align-self: auto; flex: 0 0 auto; margin: 0 6px; }
+      .dia .cosa { width: 8px; height: 8px; padding: 0; border-radius: 999px; background: var(--ink); font-size: 0; }
+      .dia .cosa.evento { background: var(--acento); }
+      .dia .mas { font-size: 0; }
+      dialog { padding: 20px; }
+    }
+  }
+</style>
+
+<script>
+  import { borrarDe, guardarEn, leerGrimorio, type Integrante, type Objetivo, type Proyecto, type Reunion, type Tarea } from '../lib/cuenta';
+  const raiz = document.querySelector<HTMLElement>('[data-caldero]')!;
+  const $ = <E extends HTMLElement>(s: string, en: HTMLElement = raiz) => en.querySelector<E>(s)!;
+  const crear = (etiqueta: string, clase: string, texto = '') => { const e = document.createElement(etiqueta); e.className = clase; e.textContent = texto; return e; };
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const deIso = (s: string) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+  const nombreTipo: Record<string, string> = { tarea: 'Tarea', evento: 'Evento', publicacion: 'Publicación', fecha: 'Fecha especial', reunion: 'Reunión' };
+  const quien = $<HTMLSelectElement>('[data-c-quien]');
+  const filtroP = $<HTMLSelectElement>('[data-c-proyecto]');
+  const buscar = $<HTMLInputElement>('[data-c-buscar]');
+  const llano = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const nick = (id: string) => [...quien.options].find((o) => o.value && o.value === id)?.textContent ?? '';
+
+  let real = false;
+  let proyectos: Proyecto[] = [];
+  let tareas: Tarea[] = [];
+  let objetivos: Objetivo[] = [];
+  let reuniones: Reunion[] = [];
+  let equipo: Integrante[] = [];
+  // Lo que sale en el calendario: las tareas y, además, las reuniones.
+  type Cosa = Omit<Tarea, 'tipo'> & { tipo: Tarea['tipo'] | 'reunion' };
+  const maestras = [...quien.options].map((o) => o.value).filter(Boolean);
+  let corte = '';
+  let dia = iso(new Date());
+  let mes = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const aviso = (t: string) => { $('[data-c-aviso]').textContent = t; };
+
+  const ejemplo = () => {
+    const en = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+    const m = maestras;
+    objetivos = [
+      { id: 'o1', titulo: '[OBJETIVO CON NÚMERO]', indicador: '[CÓMO SABEMOS QUE SE LOGRÓ]', estado: 'curso', inicio: en(-20), fin: en(60), meta: 1000, actual: 400 },
+      { id: 'o2', titulo: '[OBJETIVO SIN NÚMERO]', indicador: '[CÓMO SABEMOS QUE SE LOGRÓ]', estado: 'pendiente', inicio: null, fin: en(27), meta: null, actual: null },
+    ];
+    proyectos = [
+      { id: 'p1', nombre: '[PROYECTO 1]', archivado: false, estado: 'curso', descripcion: '[DE QUÉ SE TRATA]', inicio: en(-5), fin: en(20), objetivo: 'o1' },
+      { id: 'p2', nombre: '[PROYECTO 2]', archivado: false, estado: 'idea', descripcion: '', inicio: null, fin: null, objetivo: null },
+    ];
+    reuniones = [
+      { id: 'r1', titulo: '[REUNIÓN DE ESTA SEMANA]', fecha: en(0), asistentes: m.slice(0, 3), hablado: '[LO QUE SE HABLÓ]', decisiones: '[LO QUE SE DECIDIÓ]' },
+      { id: 'r2', titulo: '[REUNIÓN ANTERIOR]', fecha: en(-7), asistentes: m, hablado: '[LO QUE SE HABLÓ]', decisiones: '' },
+    ];
+    equipo = m.map((id) => ({ id, rol: '[ROL]', correo: '', responsabilidades: '[RESPONSABILIDADES]' }));
+    const t = (id: string, titulo: string, tipo: Tarea['tipo'], estado: Tarea['estado'], proyecto: string | null, dias: number, responsable = '', reunion: string | null = null): Tarea => ({ id, titulo, tipo, estado, proyecto, responsable, fecha: en(dias), se_hace: tipo === 'publicacion' ? en(dias - 2) : null, reunion, notas: '' });
+    tareas = [t('t1', '[TAREA DE EJEMPLO]', 'tarea', 'pendiente', 'p1', 1, m[0], 'r1'), t('t2', '[PUBLICACIÓN DE EJEMPLO]', 'publicacion', 'curso', 'p2', 0, m[1], 'r1'), t('t3', '[EVENTO DE EJEMPLO]', 'evento', 'pendiente', 'p1', 9, m[2]), t('t4', '[TAREA TERMINADA]', 'tarea', 'lista', 'p1', 0, m[0], 'r2'), t('t5', '[TAREA ATRASADA]', 'tarea', 'curso', 'p2', -2, '', 'r2'), t('t6', '[CUMPLEAÑOS]', 'fecha', 'pendiente', null, 5, m[3])];
+  };
+
+  // Fechas: todo se compara como texto AAAA-MM-DD, en la hora de quien mira.
+  const mas = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const lunes = () => { const h = new Date(); return mas(h, -((h.getDay() + 6) % 7)); };
+  const tarde = (t: Cosa) => t.tipo !== 'fecha' && t.tipo !== 'reunion' && t.estado !== 'lista' && !!t.fecha && t.fecha < iso(new Date());
+  const enSemana = (t: Cosa) => !!t.fecha && t.fecha >= iso(lunes()) && t.fecha <= iso(mas(lunes(), 6));
+  const cuando = (t: Cosa) => {
+    if (!t.fecha) return '';
+    const n = Math.round((deIso(t.fecha).getTime() - deIso(iso(new Date())).getTime()) / 864e5);
+    if (tarde(t)) return `Atrasada ${-n} ${n === -1 ? 'día' : 'días'}`;
+    if (t.estado !== 'lista' && n >= 0 && n < 8) return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
+    return deIso(t.fecha).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+  };
+  // El calendario tiene dos vistas: cuándo se trabaja cada cosa y cuándo sale cada publicación.
+  let vista: 'realizacion' | 'publicacion' = 'realizacion';
+  try { if (localStorage.getItem('aql-calendario') === 'publicacion') vista = 'publicacion'; } catch {}
+  const enCal = (t: Cosa) => vista === 'realizacion' || t.tipo === 'publicacion';
+  const diaCal = (t: Cosa) => (!enCal(t) ? null : vista === 'realizacion' && t.tipo === 'publicacion' ? t.se_hace : t.fecha);
+  const ponerVista = (v: typeof vista) => { vista = v; try { localStorage.setItem('aql-calendario', v); } catch {} };
+  const corta = (f: string) => deIso(f).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+  const nombreP = (id: string | null) => proyectos.find((p) => p.id === id)?.nombre ?? '';
+  const boton = (clase: string, texto: string, alTocar: () => void) => { const b = crear('button', clase, texto) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', alTocar); return b; };
+  const cara = (id: string) => { const i = document.createElement('img'); i.src = `/media/maestra-${id}.webp`; i.alt = ''; i.width = i.height = 30; return i; };
+
+  // Lo de proyectos archivados no se muestra ni cuenta.
+  const vigentes = () => {
+    const archivados = new Set(proyectos.filter((p) => p.archivado).map((p) => p.id));
+    return tareas.filter((t) => !(t.proyecto && archivados.has(t.proyecto))).sort((a, b) => (a.fecha ?? '9999').localeCompare(b.fecha ?? '9999') || a.titulo.localeCompare(b.titulo, 'es'));
+  };
+  // Una fecha especial sale en el calendario, pero no es algo por hacer.
+  const trabajo = () => vigentes().filter((t) => t.tipo !== 'fecha');
+  const deReunion = (x: Reunion): Cosa => ({ id: x.id, titulo: x.titulo, tipo: 'reunion', estado: 'pendiente', proyecto: null, responsable: '', fecha: x.fecha, se_hace: null, reunion: null, notas: [x.hablado, x.decisiones].join(' ') });
+  const contiene = (...partes: string[]) => { const busca = llano(buscar.value.trim()); return !busca || llano(partes.join(' ')).includes(busca); };
+  const visibles = (): Cosa[] => {
+    const busca = llano(buscar.value.trim());
+    const juntas = reuniones.filter((x) => !quien.value || x.asistentes.includes(quien.value)).map((x) => ({ ...deReunion(x), responsable: quien.value }));
+    return [...vigentes(), ...(corte === 'nadie' ? [] : juntas)].filter((t) => (!filtroP.value || t.proyecto === filtroP.value) && (!quien.value || t.responsable === quien.value)
+      && (corte !== 'semana' || enSemana(t)) && (corte !== 'tarde' || tarde(t)) && (corte !== 'nadie' || !t.responsable)
+      && (!busca || llano([t.titulo, t.notas, nombreP(t.proyecto), nick(t.responsable)].join(' ')).includes(busca)));
+  };
+  const mover = async (t: Tarea, estado: string) => {
+    try { await poner({ ...t, estado: estado as Tarea['estado'] }); aviso(real ? '' : EJEMPLO); } catch { pintar(); aviso('No se pudo mover. Inténtalo otra vez.'); }
+  };
+  const verPanel = (v: string) => {
+    raiz.querySelectorAll<HTMLElement>('[data-c-ver]').forEach((o) => { if (o.dataset.cVer === v) o.setAttribute('aria-current', 'true'); else o.removeAttribute('aria-current'); });
+    raiz.querySelectorAll<HTMLElement>('[data-c-panel]').forEach((p) => { p.hidden = p.dataset.cPanel !== v; });
+    $('[data-c-filtros]').hidden = v !== 'tareas' && v !== 'calendario';
+    buscar.placeholder = v === 'mercado' ? 'Buscar en el mercado' : 'Buscar';
+    panel = v;
+    $('[data-c-nuevo]').textContent = v === 'objetivos' ? 'Nuevo objetivo' : v === 'reuniones' ? 'Nueva reunión' : 'Nuevo proyecto';
+    pintarMercado();
+  };
+  let panel = 'resumen';
+  let clase = '';
+  const pintarMercado = () => {
+    const busca = llano(buscar.value.trim());
+    let n = 0;
+    raiz.querySelectorAll<HTMLElement>('[data-c-puesto]').forEach((p) => { p.hidden = !((!clase || p.dataset.cPuesto === clase) && llano(p.dataset.busca!).includes(busca)); if (!p.hidden) n++; });
+    $('[data-c-sin-puestos]').textContent = n ? '' : 'No hay puestos así.';
+  };
+  const ponerCorte = (c: string) => { corte = c; raiz.querySelectorAll<HTMLElement>('[data-c-corte]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cCorte === c))); };
+  // Desde el resumen: abre Tareas mostrando solo lo que se tocó.
+  const irATareas = (p: { proyecto?: string; quien?: string; corte?: string }) => {
+    filtroP.value = p.proyecto ?? ''; quien.value = p.quien ?? ''; buscar.value = ''; ponerCorte(p.corte ?? '');
+    verPanel('tareas'); pintar(); $('[data-c-ver="tareas"]').focus();
+  };
+  const elegirDia = (f: string, foco = false) => {
+    dia = f; const d = deIso(f); mes = new Date(d.getFullYear(), d.getMonth(), 1); pintar();
+    if (foco) $(`[data-dia="${f}"]`).focus();
+  };
+
+  const pintarResumen = () => {
+    const todas = trabajo(), abiertas = todas.filter((t) => t.estado !== 'lista'), curso = todas.filter((t) => t.estado === 'curso').length;
+    const listas = todas.length - abiertas.length, atrasadas = todas.filter(tarde).length, semana = abiertas.filter(enSemana).length;
+    const n = (k: string, v: string | number) => { $(`[data-n="${k}"]`).textContent = String(v); };
+    n('abiertas', abiertas.length); n('curso', curso); n('listas', listas); n('tarde', atrasadas);
+    n('semana', semana ? `${semana} con fecha esta semana` : 'Ninguna con fecha esta semana');
+    n('total', `De ${todas.length} en total`);
+    n('curso-t', curso ? 'Alguien ya está en eso' : 'Nada empezado');
+    n('tarde-t', atrasadas ? 'Se les pasó la fecha' : 'Todo al día');
+    $('[data-c-ver-tarde]').hidden = !atrasadas;
+    $('[data-c-abiertas]').textContent = abiertas.length ? String(abiertas.length) : '';
+
+    // Avance: el arco mide 100, así que cada porcentaje es su largo.
+    const parte = (x: number) => (todas.length ? (x / todas.length) * 100 : 0);
+    const arco = (c: string, largo: number, desde: number) => { const p = raiz.querySelector<SVGPathElement>(`.medidor .${c}`)!; p.style.display = largo ? '' : 'none'; p.style.strokeDasharray = `${largo} 200`; p.style.strokeDashoffset = String(-desde); };
+    arco('lista', parte(listas), 0); arco('curso', parte(curso), parte(listas));
+    n('avance', `${Math.round(parte(listas))} %`);
+    raiz.querySelector('[data-c-medidor]')!.setAttribute('aria-label', `${listas} listas, ${curso} en curso y ${todas.length - listas - curso} por hacer`);
+
+    const dias = Array.from({ length: 7 }, (_, i) => mas(lunes(), i)).map((d) => { const f = iso(d), suyas = todas.filter((t) => t.fecha === f); return { d, f, suyas, total: suyas.length, hechas: suyas.filter((t) => t.estado === 'lista').length }; });
+    const tope = Math.max(1, ...dias.map((x) => x.total));
+    $('[data-c-barras]').replaceChildren(...dias.map(({ d, f, suyas, total, hechas }) => {
+      const b = boton(f === iso(new Date()) ? 'hoy' : '', '', () => {
+        // Abre la vista donde sí hay algo ese día.
+        if (suyas.length) ponerVista(suyas.every((t) => t.tipo === 'publicacion') ? 'publicacion' : 'realizacion');
+        verPanel('calendario'); elegirDia(f, true);
+      });
+      const palo = crear('span', 'palo');
+      ([['rayas', total - hechas], ['lleno', hechas]] as const).forEach(([c, x]) => { if (x) { const i = crear('i', c); i.style.height = `${(x / tope) * 100}%`; palo.append(i); } });
+      if (!total) palo.append(crear('i', 'nada'));
+      b.append(crear('span', '', total ? String(total) : '\u00a0'), palo, crear('small', '', d.toLocaleDateString('es', { weekday: 'short' }).slice(0, 3)));
+      const dice = `${d.toLocaleDateString('es', { weekday: 'long', day: 'numeric' })}: ${total ? `${hechas} de ${total} listas` : 'nada con fecha'}`;
+      b.title = dice; b.setAttribute('aria-label', dice);
+      return b;
+    }));
+
+    const sig = abiertas.find((t) => t.fecha && t.fecha >= iso(new Date()));
+    $('[data-c-proximo]').replaceChildren(...(sig ? [
+      crear('span', `marca-t ${sig.tipo}`, nombreTipo[sig.tipo]), crear('strong', '', sig.titulo),
+      crear('p', '', [cuando(sig), deIso(sig.fecha!).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })].join(', ')),
+      crear('p', '', [nombreP(sig.proyecto), nick(sig.responsable) || 'Sin asignar'].filter(Boolean).join(' · ')),
+      boton('btn', 'Abrir', () => abrir(sig)),
+    ] : [crear('p', 'vacio', 'Cuando algo tenga fecha, lo más cercano sale aquí.')]));
+
+    const activos = proyectos.filter((p) => !p.archivado);
+    $('[data-c-proyectos]').replaceChildren(...(activos.length ? activos.map((p) => {
+      const suyas = todas.filter((t) => t.proyecto === p.id), h = suyas.filter((t) => t.estado === 'lista').length;
+      const li = document.createElement('li'), b = boton('', '', () => irATareas({ proyecto: p.id })), riel = crear('span', 'riel'), i = document.createElement('i');
+      i.style.width = `${suyas.length ? (h / suyas.length) * 100 : 0}%`; riel.append(i);
+      b.append(crear('b', '', p.nombre), crear('small', '', suyas.length ? `${h} de ${suyas.length}` : 'Sin tareas'), riel); li.append(b);
+      return li;
+    }) : [crear('li', 'vacio', 'Todavía no hay proyectos. Crea el primero con «Nuevo proyecto».')]));
+
+    raiz.querySelectorAll<HTMLElement>('[data-c-maestra]').forEach((b) => {
+      const suyas = abiertas.filter((t) => t.responsable === b.dataset.cMaestra), a = suyas.filter(tarde).length;
+      $('small', b).textContent = suyas.length ? `${suyas.length} ${suyas.length === 1 ? 'abierta' : 'abiertas'}${a ? `, ${a} ${a === 1 ? 'atrasada' : 'atrasadas'}` : ''}` : 'Nada pendiente';
+    });
+  };
+
+  const tarjeta = (t: Tarea) => {
+    const li = crear('li', 'ficha-t');
+    li.draggable = true;
+    li.addEventListener('dragstart', (e) => e.dataTransfer!.setData('text/plain', t.id));
+    const marcas = crear('div', 'marcas'), pie = crear('div', 'pie'), q = crear('span', 'quien');
+    marcas.append(crear('span', `marca-t ${t.tipo}`, nombreTipo[t.tipo]));
+    if (t.fecha) marcas.append(crear('span', `marca-t ${tarde(t) ? 'tarde' : ''}`, cuando(t)));
+    if (nick(t.responsable)) q.append(cara(t.responsable));
+    q.append(nick(t.responsable) || 'Sin asignar');
+    const s = document.createElement('select');
+    s.dataset.mover = t.id; s.setAttribute('aria-label', `Mover «${t.titulo}» a`);
+    raiz.querySelectorAll<HTMLElement>('[data-estado-c]').forEach((c) => s.add(new Option(c.getAttribute('aria-label')!, c.dataset.estadoC)));
+    s.value = t.estado;
+    s.addEventListener('change', async () => { await mover(t, s.value); raiz.querySelector<HTMLElement>(`[data-mover="${t.id}"]`)?.focus(); });
+    pie.append(q, s);
+    li.append(marcas, boton('abre', t.titulo, () => abrir(t)));
+    if (nombreP(t.proyecto)) li.append(crear('small', '', nombreP(t.proyecto)));
+    li.append(pie);
+    return li;
+  };
+  const abrirCosa = (t: Cosa) => (t.tipo === 'reunion' ? abrirReunion(reuniones.find((x) => x.id === t.id)!) : abrir(t as Tarea));
+  const renglon = (t: Cosa) => {
+    const pub = t.tipo === 'publicacion';
+    const otra = !pub ? cuando(t) : vista === 'realizacion' ? (t.fecha ? `Sale el ${corta(t.fecha)}` : 'Sin día para salir') : t.se_hace ? `Se hace el ${corta(t.se_hace)}` : 'Sin día para hacerla';
+    const li = crear('li', t.tipo);
+    li.append(boton(`abre cosa ${t.estado === 'lista' ? 'hecha' : ''}`, t.titulo, () => abrirCosa(t)), crear('small', '', [nombreTipo[t.tipo], otra, t.tipo === 'reunion' ? '' : nick(t.responsable)].filter(Boolean).join(' · ')));
+    return li;
+  };
+
+  const pintar = () => {
+    const activos = proyectos.filter((p) => !p.archivado);
+    const elegido = activos.some((p) => p.id === filtroP.value) ? filtroP.value : '';
+    filtroP.replaceChildren(new Option('Todos', ''), ...activos.map((p) => new Option(p.nombre, p.id)));
+    filtroP.value = elegido;
+    $('[data-c-editar-proyecto]').hidden = !elegido;
+    pintarResumen();
+    const hoy = iso(new Date());
+    const lista = visibles();
+
+    raiz.querySelectorAll<HTMLElement>('[data-estado-c]').forEach((col) => {
+      const suyas = lista.filter((t): t is Tarea => t.tipo !== 'fecha' && t.tipo !== 'reunion' && t.estado === col.dataset.estadoC);
+      $('[data-c-cuenta]', col).textContent = String(suyas.length);
+      $('ul', col).replaceChildren(...(suyas.length ? suyas.map(tarjeta) : [crear('li', 'vacio', 'Nada por aquí.')]));
+    });
+
+    const publica = vista === 'publicacion';
+    $('[data-c-cambio]').setAttribute('aria-checked', String(publica));
+    $('[data-c-cual]').textContent = publica ? 'El día en que sale cada publicación.' : 'El día en que trabajamos en cada cosa.';
+    $('[data-c-agregar-dia]').textContent = publica ? 'Programar publicación' : 'Agregar este día';
+    $('[data-c-titulo-mes]').textContent = mes.toLocaleDateString('es', { month: 'long', year: 'numeric' });
+    const antes = (mes.getDay() + 6) % 7;
+    const total = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+    $('[data-c-dias]').replaceChildren(...Array.from({ length: antes }, () => { const l = crear('li', ''); l.setAttribute('aria-hidden', 'true'); return l; }), ...Array.from({ length: total }, (_, i) => {
+      const d = new Date(mes.getFullYear(), mes.getMonth(), i + 1), f = iso(d);
+      const cosas = lista.filter((t) => diaCal(t) === f);
+      const li = document.createElement('li'), b = boton(`dia ${f === hoy ? 'hoy' : ''}`, '', () => elegirDia(f, true));
+      b.dataset.dia = f; b.setAttribute('aria-pressed', String(f === dia));
+      b.setAttribute('aria-label', `${d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}: ${cosas.length ? cosas.map((t) => t.titulo).join(', ') : 'libre'}`);
+      b.append(crear('b', '', String(i + 1)), ...cosas.slice(0, 2).map((t) => crear('span', `cosa ${t.tipo} ${t.estado === 'lista' ? 'hecha' : ''}`, t.titulo)));
+      if (cosas.length > 2) b.append(crear('span', 'mas', `${cosas.length - 2} más`));
+      li.append(b);
+      return li;
+    }));
+    const llenar = (s: string, l: Cosa[], nada: string) => $(s).replaceChildren(...(l.length ? l.map(renglon) : [crear('li', 'vacio', nada)]));
+    $('[data-c-titulo-dia]').textContent = deIso(dia).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' });
+    llenar('[data-c-del-dia]', lista.filter((t) => diaCal(t) === dia), publica ? 'Nada sale este día.' : 'Día libre.');
+    llenar('[data-c-viene]', lista.filter((t) => t.estado !== 'lista' && (diaCal(t) ?? '') >= hoy).sort((a, b) => diaCal(a)!.localeCompare(diaCal(b)!)).slice(0, 5), 'Nada con fecha por ahora.');
+    const sinDia = lista.filter((t) => t.estado !== 'lista' && enCal(t) && !diaCal(t));
+    $('[data-c-sin-dia]').hidden = !sinDia.length;
+    $('[data-c-sin-dia] h2').textContent = `Sin día todavía (${sinDia.length})`;
+    llenar('[data-c-sin-dia] ul', sinDia.slice(0, 6), '');
+    pintarObjetivos(); pintarProyectos(); pintarReuniones(); pintarEquipo();
+  };
+
+  // Objetivos, proyectos, reuniones y equipo
+  const cifra = (n: number) => n.toLocaleString('es', { useGrouping: 'always', maximumFractionDigits: 1 } as Intl.NumberFormatOptions);
+  const opcion = (dialogo: string, valor: string) => raiz.querySelector(`[data-c-ficha-${dialogo}] [name="estado"] option[value="${valor}"]`)!.textContent!;
+  const deCuando = (x: { inicio: string | null; fin: string | null }) => (x.inicio && x.fin ? `Del ${corta(x.inicio)} al ${corta(x.fin)}` : x.fin ? `Hasta el ${corta(x.fin)}` : x.inicio ? `Desde el ${corta(x.inicio)}` : '');
+  const marcaEstado = (texto: string, valor: string) => { const m = crear('div', 'marcas'); m.append(crear('span', `marca-t ${valor === 'curso' ? 'va' : valor === 'listo' ? 'hecho' : ''}`, texto)); return m; };
+  const barra = (parte: number) => { const b = crear('span', 'riel'), i = document.createElement('i'); i.style.width = `${Math.min(100, parte * 100)}%`; b.append(i); return b; };
+  const vacio = (hay: number, nada: string) => [crear('li', 'vacio', hay ? 'No hay nada con esa búsqueda.' : nada)];
+
+  const pintarObjetivos = () => {
+    const l = objetivos.filter((o) => contiene(o.titulo, o.indicador));
+    $('[data-c-objetivos]').replaceChildren(...(l.length ? l.map((o) => {
+      const li = crear('li', 'ficha-g'), abajo = crear('div', 'abajo');
+      if (o.meta) {
+        const c = crear('p', 'cifra');
+        if (o.actual === null) c.textContent = `Meta: ${cifra(o.meta)}. Falta poner en cuánto van.`;
+        else { c.append(crear('strong', '', cifra(o.actual)), ` de ${cifra(o.meta)}`); abajo.append(barra(o.actual / o.meta)); }
+        abajo.prepend(c);
+      }
+      const suyos = proyectos.filter((p) => !p.archivado && p.objetivo === o.id).map((p) => p.nombre);
+      const pie = [deCuando(o), suyos.length ? `${suyos.length === 1 ? 'Proyecto' : 'Proyectos'}: ${suyos.join(', ')}` : ''].filter(Boolean).join(' · ');
+      if (pie) abajo.append(crear('small', '', pie));
+      li.append(marcaEstado(opcion('objetivo', o.estado), o.estado), boton('abre', o.titulo, () => abrirObjetivo(o)));
+      if (o.indicador) li.append(crear('p', '', o.indicador));
+      if (abajo.childNodes.length) li.append(abajo);
+      return li;
+    }) : vacio(objetivos.length, 'Todavía no hay objetivos. Crea el primero con «Nuevo objetivo».')));
+  };
+
+  const pintarProyectos = () => {
+    const orden = ['curso', 'idea', 'pausa', 'listo'], activos = proyectos.filter((p) => !p.archivado);
+    const l = activos.filter((p) => contiene(p.nombre, p.descripcion)).sort((a, b) => orden.indexOf(a.estado) - orden.indexOf(b.estado));
+    $('[data-c-todos-proyectos]').replaceChildren(...(l.length ? l.map((p) => {
+      const suyas = trabajo().filter((t) => t.proyecto === p.id), h = suyas.filter((t) => t.estado === 'lista').length;
+      const li = crear('li', 'ficha-g'), abajo = crear('div', 'abajo'), meta = objetivos.find((o) => o.id === p.objetivo)?.titulo;
+      li.append(marcaEstado(opcion('proyecto', p.estado), p.estado), boton('abre', p.nombre, () => abrirProyecto(p)));
+      if (p.descripcion) li.append(crear('p', '', p.descripcion));
+      abajo.append(crear('p', '', suyas.length ? `${h} de ${suyas.length} en la checklist` : 'Sin checklist todavía'), barra(suyas.length ? h / suyas.length : 0));
+      const pie = [deCuando(p), meta ? `Aporta a: ${meta}` : ''].filter(Boolean).join(' · ');
+      if (pie) abajo.append(crear('small', '', pie));
+      li.append(abajo);
+      return li;
+    }) : vacio(activos.length, 'Todavía no hay proyectos. Crea el primero con «Nuevo proyecto».')));
+  };
+
+  const fechaLarga = (d: string) => deIso(d).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const compromisos = (x: Reunion) => tareas.filter((t) => t.reunion === x.id);
+  // El resumen que se manda por correo, con las tareas separadas por persona.
+  const resumenDe = (x: Reunion) => {
+    const suyas = compromisos(x), partes = [`${x.titulo}\n${fechaLarga(x.fecha)}`];
+    if (x.asistentes.length) partes.push(`Fueron: ${x.asistentes.map(nick).filter(Boolean).join(', ')}`);
+    if (x.hablado) partes.push(`DE QUÉ HABLAMOS\n${x.hablado}`);
+    if (x.decisiones) partes.push(`QUÉ DECIDIMOS\n${x.decisiones}`);
+    const grupos = [...maestras, ''].map((id) => [nick(id) || 'Sin asignar', suyas.filter((t) => (nick(t.responsable) ? t.responsable : '') === id)] as const).filter(([, l]) => l.length);
+    if (grupos.length) partes.push('QUIÉN HACE QUÉ', ...grupos.map(([n, l]) => `${n}\n${l.map((t) => `- ${t.titulo}${t.fecha ? `, para el ${corta(t.fecha)}` : ''}${t.estado === 'lista' ? ' (lista)' : ''}`).join('\n')}`));
+    return partes.join('\n\n');
+  };
+  const copiar = async (texto: string) => { try { await navigator.clipboard.writeText(texto); return true; } catch { return false; } };
+  // Abre el correo de quien toca el botón, listo para revisar y enviar. La web no envía nada sola.
+  const porCorreo = async (x: Reunion) => {
+    const texto = resumenDe(x), para = equipo.map((e) => e.correo).filter(Boolean).join(',');
+    const copiado = await copiar(texto);
+    const base = `mailto:${para}?subject=${encodeURIComponent(`Aquelarre: ${x.titulo}, ${corta(x.fecha)}`)}&body=`;
+    const entero = base + encodeURIComponent(texto.replace(/\n/g, '\r\n'));
+    // Windows corta los enlaces de correo muy largos: ahí el resumen va copiado, para pegarlo.
+    const cabe = entero.length < 1900;
+    location.href = cabe ? entero : base;
+    aviso(copiado ? (cabe ? 'Se abre tu correo con el resumen. Si no se abre, ya quedó copiado para pegarlo.' : 'Se abre tu correo. El resumen es largo y quedó copiado: pégalo en el mensaje.') : 'Se abre tu correo. Si el mensaje sale vacío, usa «Copiar resumen».');
+  };
+  const pintarReuniones = () => {
+    const caja = $('[data-c-reuniones]');
+    // Al repintar se respeta lo que estaba abierto; la primera vez se abre la más reciente.
+    const antes = new Map([...caja.querySelectorAll<HTMLDetailsElement>('details')].map((d) => [d.dataset.id, d.open]));
+    const l = reuniones.filter((x) => contiene(x.titulo, x.hablado, x.decisiones, ...compromisos(x).map((t) => t.titulo))).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    caja.replaceChildren(...(l.length ? l.map((x, i) => {
+      const li = document.createElement('li'), d = document.createElement('details'), s = document.createElement('summary'), acta = crear('div', 'acta'), texto = crear('div', ''), lado = crear('div', ''), acciones = crear('div', 'acciones'), ul = crear('ul', 'lista-c');
+      d.dataset.id = x.id; d.open = antes.get(x.id) ?? i === 0;
+      s.append(crear('b', '', x.titulo), crear('span', '', fechaLarga(x.fecha)));
+      ([['De qué hablamos', x.hablado], ['Qué decidimos', x.decisiones], ['Quiénes fueron', x.asistentes.map(nick).filter(Boolean).join(', ')]] as const).forEach(([t, v]) => { if (v) texto.append(crear('h3', '', t), crear('p', '', v)); });
+      if (!texto.childNodes.length) texto.append(crear('p', 'vacio', 'Todavía no tiene notas.'));
+      const suyas = compromisos(x);
+      ul.append(...(suyas.length ? suyas.map((t) => { const r = crear('li', t.tipo); r.append(boton(`abre cosa ${t.estado === 'lista' ? 'hecha' : ''}`, t.titulo, () => abrir(t)), crear('small', '', [nick(t.responsable) || 'Sin asignar', cuando(t)].filter(Boolean).join(' · '))); return r; }) : [crear('li', 'vacio', 'Nadie quedó con tareas.')]));
+      lado.append(crear('h3', '', 'Quién hace qué'), ul);
+      acciones.append(boton('btn dark', 'Enviar por correo', () => porCorreo(x)), boton('btn', 'Copiar resumen', async () => { aviso((await copiar(resumenDe(x))) ? 'Resumen copiado.' : 'No se pudo copiar. Inténtalo otra vez.'); }), boton('enlace', 'Editar', () => abrirReunion(x)));
+      acta.append(texto, lado, acciones); d.append(s, acta); li.append(d);
+      return li;
+    }) : vacio(reuniones.length, 'Todavía no hay reuniones. Anota la primera con «Nueva reunión».')));
+  };
+
+  const pintarEquipo = () => {
+    raiz.querySelectorAll<HTMLElement>('[data-c-integrante]').forEach((li) => {
+      const id = li.dataset.cIntegrante!, e = equipo.find((x) => x.id === id), n = trabajo().filter((t) => t.responsable === id && t.estado !== 'lista').length;
+      li.hidden = !contiene(nick(id), e?.rol ?? '', e?.responsabilidades ?? '');
+      $('.rol', li).textContent = e?.rol ?? ''; $('.hace', li).textContent = e?.responsabilidades ?? '';
+      const c = $<HTMLAnchorElement>('.correo', li);
+      c.textContent = e?.correo || 'Sin correo todavía';
+      if (e?.correo) c.href = `mailto:${e.correo}`; else c.removeAttribute('href');
+      $('[data-c-sus-tareas]', li).textContent = n ? `Ver sus tareas (${n})` : 'Ver sus tareas';
+    });
+  };
+
+  // Guardar: primero en la base y luego en pantalla, para no mostrar algo que no quedó.
+  const poner = async (t: Tarea) => {
+    if (real) await guardarEn('tareas', t);
+    meter(tareas, t);
+    pintar();
+  };
+
+  // Checklist dentro de un proyecto o de una reunión: son tareas normales. Nada se guarda hasta tocar «Guardar».
+  const armarChecklist = (caja: HTMLElement, agrega = true) => {
+    const ul = document.createElement('ul'), sumar = crear('div', 'sumar');
+    const que = document.createElement('input'), de = quien.cloneNode(true) as HTMLSelectElement, para = document.createElement('input');
+    let filas: Tarea[] = [], base: Partial<Tarea> = {};
+    const cambiadas = new Set<string>(), nuevas = new Set<string>();
+    que.placeholder = 'Agregar algo por hacer'; que.maxLength = 120; que.setAttribute('aria-label', 'Qué hay que hacer');
+    de.removeAttribute('data-c-quien'); de.options[0].text = 'Sin asignar'; de.setAttribute('aria-label', 'Quién lo hace');
+    para.type = 'date'; para.setAttribute('aria-label', 'Para cuándo');
+    const pinta = () => ul.replaceChildren(...filas.map((t) => {
+      const li = document.createElement('li'), l = document.createElement('label'), x = document.createElement('input'), s = document.createElement('span');
+      x.type = 'checkbox'; x.checked = t.estado === 'lista';
+      x.addEventListener('change', () => { t.estado = x.checked ? 'lista' : 'pendiente'; cambiadas.add(t.id); });
+      s.append(crear('b', '', t.titulo), crear('small', '', [nick(t.responsable) || 'Sin asignar', t.fecha ? corta(t.fecha) : ''].filter(Boolean).join(' · ')));
+      l.append(x, s); li.append(l);
+      if (nuevas.has(t.id)) { const q = boton('enlace', 'Quitar', () => { filas = filas.filter((y) => y !== t); cambiadas.delete(t.id); pinta(); que.focus(); }); q.setAttribute('aria-label', `Quitar «${t.titulo}»`); li.append(q); }
+      return li;
+    }));
+    const suma = () => {
+      const titulo = que.value.trim();
+      if (!titulo) return;
+      const t: Tarea = { id: crypto.randomUUID(), titulo, tipo: 'tarea', estado: 'pendiente', proyecto: null, responsable: de.value, fecha: para.value || null, se_hace: null, reunion: null, notas: '', ...base };
+      filas.push(t); cambiadas.add(t.id); nuevas.add(t.id); que.value = ''; pinta();
+    };
+    que.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); suma(); } });
+    sumar.append(que, de, para, boton('btn', 'Agregar', () => { suma(); que.focus(); }));
+    caja.append(ul); if (agrega) caja.append(sumar);
+    return {
+      abrir(l: Tarea[], b: Partial<Tarea> = {}) { filas = l.map((t) => ({ ...t })); base = b; cambiadas.clear(); nuevas.clear(); que.value = para.value = de.value = ''; caja.hidden = !agrega && !filas.length; pinta(); },
+      // Lo que quedó escrito sin tocar «Agregar» también cuenta.
+      async guardar() { suma(); for (const t of filas.filter((x) => cambiadas.has(x.id))) { await poner({ ...t }); cambiadas.delete(t.id); nuevas.delete(t.id); } },
+    };
+  };
+  const meter = <T extends { id: string }>(l: T[], x: T) => { const i = l.findIndex((y) => y.id === x.id); if (i < 0) l.push(x); else l[i] = x; };
+  const campo = (form: HTMLFormElement, n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  /** Conecta una ventana: guarda al enviar y avisa si falla. «guardar» devuelve un texto si algo está mal escrito. */
+  const alGuardar = (d: HTMLDialogElement, guardar: () => Promise<string | void>) => $<HTMLFormElement>('form', d).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = $<HTMLButtonElement>('[type="submit"]', d), falla = $('.falla', d);
+    b.disabled = true; falla.textContent = '';
+    try { const mal = await guardar(); if (mal) falla.textContent = mal; else { d.close(); if (!real) aviso(EJEMPLO); } } catch { falla.textContent = 'No se pudo guardar. Inténtalo otra vez.'; }
+    b.disabled = false;
+  });
+  /** Borrar pide un segundo clic. */
+  const alBorrar = (b: HTMLElement, borrar: () => Promise<void>) => b.addEventListener('click', async () => {
+    if (b.textContent === 'Borrar') { b.textContent = '¿Segura? Borrar del todo'; return; }
+    const d = b.closest('dialog')!;
+    try { await borrar(); pintar(); d.close(); } catch { $('.falla', d).textContent = 'No se pudo borrar. Inténtalo otra vez.'; }
+  });
+  const alReves = (form: HTMLFormElement) => campo(form, 'inicio').value && campo(form, 'fin').value && campo(form, 'inicio').value > campo(form, 'fin').value ? 'La fecha en que termina tiene que ser después de la que empieza.' : '';
+
+  const ficha = $<HTMLDialogElement>('[data-c-ficha]');
+  const f = $<HTMLFormElement>('form', ficha);
+  const dato = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
+  let editando: Tarea | null = null;
+  const segunTipo = () => {
+    const pub = dato('tipo').value === 'publicacion';
+    $('[data-c-se-hace]').hidden = !pub;
+    $('[data-c-nombre-fecha]').textContent = pub ? 'Se publica' : 'Fecha';
+  };
+  dato('tipo').addEventListener('change', segunTipo);
+  function abrir(t: Tarea | null, fecha = '', tipo: Tarea['tipo'] = 'tarea') {
+    editando = t;
+    f.reset();
+    $('.falla', ficha).textContent = '';
+    $('#h-ficha').textContent = t ? 'Editar' : 'Agregar';
+    const proy = dato('proyecto') as unknown as HTMLSelectElement;
+    proy.replaceChildren(new Option('Sin proyecto', ''), ...proyectos.filter((p) => !p.archivado || p.id === t?.proyecto).map((p) => new Option(p.nombre, p.id)));
+    proy.value = t ? t.proyecto ?? '' : filtroP.value;
+    if (t) (['titulo', 'tipo', 'estado', 'responsable', 'notas'] as const).forEach((k) => { dato(k).value = t[k]; });
+    else { dato('responsable').value = quien.value; dato('tipo').value = tipo; }
+    dato('se_hace').value = t?.se_hace ?? '';
+    segunTipo();
+    dato('fecha').value = t ? t.fecha ?? '' : fecha;
+    const borrar = $('[data-c-borrar]'); borrar.hidden = !t; borrar.textContent = 'Borrar';
+    ficha.showModal();
+  }
+  $('[data-c-agregar-dia]').addEventListener('click', () => abrir(null, dia, vista === 'publicacion' ? 'publicacion' : 'tarea'));
+  $('[data-c-cambio]').addEventListener('click', () => { ponerVista(vista === 'publicacion' ? 'realizacion' : 'publicacion'); pintar(); });
+  $('[data-c-nueva]').addEventListener('click', () => abrir(null));
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = $<HTMLButtonElement>('[type="submit"]', f);
+    if (!dato('titulo').value.trim()) { $('.falla', ficha).textContent = 'Escribe qué es.'; return; }
+    const seHace = dato('tipo').value === 'publicacion' ? dato('se_hace').value : '';
+    if (seHace && dato('fecha').value && seHace > dato('fecha').value) { $('.falla', ficha).textContent = 'El día de hacerla tiene que ser antes del día en que sale, o el mismo.'; return; }
+    b.disabled = true;
+    try {
+      await poner({ id: editando?.id ?? crypto.randomUUID(), titulo: dato('titulo').value.trim(), tipo: dato('tipo').value as Tarea['tipo'], estado: dato('estado').value as Tarea['estado'], proyecto: dato('proyecto').value || null, responsable: dato('responsable').value, fecha: dato('fecha').value || null, se_hace: seHace || null, reunion: editando?.reunion ?? null, notas: dato('notas').value.trim() });
+      ficha.close();
+    } catch { $('.falla', ficha).textContent = 'No se pudo guardar. Inténtalo otra vez.'; }
+    b.disabled = false;
+  });
+  alBorrar($('[data-c-borrar]'), async () => { if (real) await borrarDe('tareas', editando!.id); tareas = tareas.filter((t) => t.id !== editando!.id); });
+
+  const fichaP = $<HTMLDialogElement>('[data-c-ficha-proyecto]');
+  const fp = $<HTMLFormElement>('form', fichaP);
+  const listaP = armarChecklist($('[data-c-lista-proyecto]'));
+  let proyecto: Proyecto;
+  const abrirProyecto = (p: Proyecto | null) => {
+    proyecto = p ?? { id: crypto.randomUUID(), nombre: '', archivado: false, estado: 'curso', descripcion: '', inicio: null, fin: null, objetivo: null };
+    $('.falla', fichaP).textContent = '';
+    $('#h-proyecto').textContent = p ? 'Editar proyecto' : 'Nuevo proyecto';
+    (campo(fp, 'objetivo') as unknown as HTMLSelectElement).replaceChildren(new Option('Ninguno', ''), ...objetivos.map((o) => new Option(o.titulo, o.id)));
+    (['nombre', 'descripcion', 'estado', 'inicio', 'fin', 'objetivo'] as const).forEach((k) => { campo(fp, k).value = proyecto[k] ?? ''; });
+    listaP.abrir(trabajo().filter((t) => t.proyecto === proyecto.id), { proyecto: proyecto.id });
+    $('[data-c-archivar]').hidden = !p;
+    fichaP.showModal();
+  };
+  const ponerProyecto = async (p: Proyecto) => { if (real) await guardarEn('proyectos', p); meter(proyectos, p); };
+  alGuardar(fichaP, async () => {
+    const nombre = campo(fp, 'nombre').value.trim();
+    if (!nombre) return 'Escribe el nombre.';
+    if (alReves(fp)) return alReves(fp);
+    await ponerProyecto({ ...proyecto, nombre, descripcion: campo(fp, 'descripcion').value.trim(), estado: campo(fp, 'estado').value as Proyecto['estado'], inicio: campo(fp, 'inicio').value || null, fin: campo(fp, 'fin').value || null, objetivo: campo(fp, 'objetivo').value || null });
+    await listaP.guardar();
+    pintar();
+  });
+  $('[data-c-editar-proyecto]').addEventListener('click', () => abrirProyecto(proyectos.find((p) => p.id === filtroP.value) ?? null));
+  $('[data-c-archivar]').addEventListener('click', async () => {
+    try { await ponerProyecto({ ...proyecto, archivado: true }); pintar(); fichaP.close(); } catch { $('.falla', fichaP).textContent = 'No se pudo archivar. Inténtalo otra vez.'; }
+  });
+
+  const fichaO = $<HTMLDialogElement>('[data-c-ficha-objetivo]');
+  const fo = $<HTMLFormElement>('form', fichaO);
+  let objetivo: Objetivo;
+  const abrirObjetivo = (o: Objetivo | null) => {
+    objetivo = o ?? { id: crypto.randomUUID(), titulo: '', indicador: '', estado: 'pendiente', inicio: null, fin: null, meta: null, actual: null };
+    $('.falla', fichaO).textContent = '';
+    $('#h-objetivo').textContent = o ? 'Editar objetivo' : 'Nuevo objetivo';
+    (['titulo', 'indicador', 'estado', 'inicio', 'fin', 'meta', 'actual'] as const).forEach((k) => { campo(fo, k).value = String(objetivo[k] ?? ''); });
+    const b = $('[data-c-borrar-este]', fichaO); b.hidden = !o; b.textContent = 'Borrar';
+    fichaO.showModal();
+  };
+  alGuardar(fichaO, async () => {
+    const titulo = campo(fo, 'titulo').value.trim(), numero = (n: string) => (campo(fo, n).value === '' ? null : Number(campo(fo, n).value));
+    if (!titulo) return 'Escribe el objetivo.';
+    if (alReves(fo)) return alReves(fo);
+    if (numero('meta') === 0) return 'La meta tiene que ser mayor que cero. Si no lleva número, déjala vacía.';
+    const o: Objetivo = { ...objetivo, titulo, indicador: campo(fo, 'indicador').value.trim(), estado: campo(fo, 'estado').value as Objetivo['estado'], inicio: campo(fo, 'inicio').value || null, fin: campo(fo, 'fin').value || null, meta: numero('meta'), actual: numero('actual') };
+    if (real) await guardarEn('objetivos', o);
+    meter(objetivos, o); pintar();
+  });
+  // Los proyectos y las tareas no se borran: solo se sueltan del objetivo o de la reunión, igual que hace la base.
+  alBorrar($('[data-c-borrar-este]', fichaO), async () => { if (real) await borrarDe('objetivos', objetivo.id); objetivos = objetivos.filter((o) => o.id !== objetivo.id); proyectos.forEach((p) => { if (p.objetivo === objetivo.id) p.objetivo = null; }); });
+
+  const fichaR = $<HTMLDialogElement>('[data-c-ficha-reunion]');
+  const fr = $<HTMLFormElement>('form', fichaR);
+  const listaR = armarChecklist($('[data-c-lista-reunion]')), listaAntes = armarChecklist($('[data-c-lista-antes]'), false);
+  const fueron = [...fr.querySelectorAll<HTMLInputElement>('[name="asistentes"]')];
+  let reunion: Reunion;
+  function abrirReunion(x: Reunion | null) {
+    reunion = x ?? { id: crypto.randomUUID(), titulo: 'Reunión semanal', fecha: iso(new Date()), asistentes: [], hablado: '', decisiones: '' };
+    $('.falla', fichaR).textContent = '';
+    $('#h-reunion').textContent = x ? 'Editar reunión' : 'Nueva reunión';
+    (['titulo', 'fecha', 'hablado', 'decisiones'] as const).forEach((k) => { campo(fr, k).value = reunion[k]; });
+    fueron.forEach((c) => { c.checked = reunion.asistentes.includes(c.value); });
+    const previas = new Set(reuniones.filter((r) => r.id !== reunion.id && r.fecha < reunion.fecha).map((r) => r.id));
+    listaAntes.abrir(vigentes().filter((t) => t.estado !== 'lista' && t.reunion && previas.has(t.reunion)));
+    listaR.abrir(compromisos(reunion), { reunion: reunion.id });
+    const b = $('[data-c-borrar-este]', fichaR); b.hidden = !x; b.textContent = 'Borrar';
+    fichaR.showModal();
+  }
+  alGuardar(fichaR, async () => {
+    const titulo = campo(fr, 'titulo').value.trim();
+    if (!titulo) return 'Escribe cómo se llama la reunión.';
+    const x: Reunion = { id: reunion.id, titulo, fecha: campo(fr, 'fecha').value, asistentes: fueron.filter((c) => c.checked).map((c) => c.value), hablado: campo(fr, 'hablado').value.trim(), decisiones: campo(fr, 'decisiones').value.trim() };
+    if (real) await guardarEn('reuniones', x);
+    meter(reuniones, x);
+    await listaAntes.guardar(); await listaR.guardar();
+    pintar();
+  });
+  alBorrar($('[data-c-borrar-este]', fichaR), async () => { if (real) await borrarDe('reuniones', reunion.id); reuniones = reuniones.filter((r) => r.id !== reunion.id); tareas.forEach((t) => { if (t.reunion === reunion.id) t.reunion = null; }); });
+
+  const fichaE = $<HTMLDialogElement>('[data-c-ficha-equipo]');
+  const fe = $<HTMLFormElement>('form', fichaE);
+  let integrante: Integrante;
+  raiz.querySelectorAll<HTMLElement>('[data-c-integrante]').forEach((li) => {
+    const id = li.dataset.cIntegrante!;
+    $('[data-c-sus-tareas]', li).addEventListener('click', () => irATareas({ quien: id }));
+    $('[data-c-editar-integrante]', li).addEventListener('click', () => {
+      integrante = equipo.find((e) => e.id === id) ?? { id, rol: '', correo: '', responsabilidades: '' };
+      $('.falla', fichaE).textContent = ''; $('#h-equipo').textContent = nick(id);
+      (['rol', 'correo', 'responsabilidades'] as const).forEach((k) => { campo(fe, k).value = integrante[k]; });
+      fichaE.showModal();
+    });
+  });
+  alGuardar(fichaE, async () => {
+    const correo = campo(fe, 'correo').value.trim();
+    if (correo && !/^[^\s@,;?&<>]+@[^\s@,;?&<>]+\.[^\s@,;?&<>]+$/.test(correo)) return 'Revisa el correo.';
+    const e: Integrante = { id: integrante.id, rol: campo(fe, 'rol').value.trim(), correo, responsabilidades: campo(fe, 'responsabilidades').value.trim() };
+    if (real) await guardarEn('equipo', e);
+    meter(equipo, e); pintar();
+  });
+
+  $('[data-c-nuevo]').addEventListener('click', () => (panel === 'objetivos' ? abrirObjetivo(null) : panel === 'reuniones' ? abrirReunion(null) : abrirProyecto(null)));
+  raiz.querySelectorAll('[data-c-cerrar]').forEach((b) => b.addEventListener('click', () => b.closest('dialog')!.close()));
+
+  // Arrastrar entre columnas. En celular y con teclado, con el menú de cada tarjeta.
+  raiz.querySelectorAll<HTMLElement>('[data-estado-c]').forEach((col) => {
+    col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('encima'); });
+    col.addEventListener('dragleave', () => col.classList.remove('encima'));
+    col.addEventListener('drop', (e) => {
+      e.preventDefault(); col.classList.remove('encima');
+      const t = tareas.find((x) => x.id === e.dataTransfer!.getData('text/plain'));
+      if (t && t.estado !== col.dataset.estadoC) mover(t, col.dataset.estadoC!);
+    });
+  });
+  [filtroP, quien].forEach((s) => s.addEventListener('change', pintar));
+  raiz.querySelectorAll<HTMLElement>('[data-c-mes]').forEach((b) => b.addEventListener('click', () => { mes = new Date(mes.getFullYear(), mes.getMonth() + Number(b.dataset.cMes), 1); pintar(); }));
+  raiz.querySelectorAll<HTMLElement>('[data-c-ver]').forEach((b) => b.addEventListener('click', () => verPanel(b.dataset.cVer!)));
+  raiz.querySelectorAll<HTMLElement>('[data-c-corte]').forEach((b) => b.addEventListener('click', () => { ponerCorte(b.dataset.cCorte!); pintar(); }));
+  raiz.querySelectorAll<HTMLElement>('[data-c-maestra]').forEach((b) => b.addEventListener('click', () => irATareas({ quien: b.dataset.cMaestra })));
+  $('[data-c-ver-tarde]').addEventListener('click', () => irATareas({ corte: 'tarde' }));
+  raiz.querySelectorAll<HTMLElement>('[data-c-clase]').forEach((b) => b.addEventListener('click', () => {
+    clase = b.dataset.cClase!;
+    raiz.querySelectorAll('[data-c-clase]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    pintarMercado();
+  }));
+  // Buscar desde el resumen lleva a Tareas y busca en todo, sin los filtros que hubieran quedado.
+  buscar.addEventListener('input', () => { if (!$('[data-c-panel="resumen"]').hidden) { filtroP.value = quien.value = ''; ponerCorte(''); verPanel('tareas'); } pintar(); pintarMercado(); });
+
+  const EJEMPLO = 'Son datos de ejemplo: nada de esto se guarda.';
+  const listo = (si: boolean) => ['[data-c-nueva]', '[data-c-nuevo]', '[data-c-agregar-dia]', '[data-c-editar-integrante]'].forEach((s) => raiz.querySelectorAll<HTMLButtonElement>(s).forEach((b) => { b.disabled = !si; }));
+  const cargar = async () => {
+    try { const d = await leerGrimorio(); if (!real) return; ({ proyectos, tareas, objetivos, reuniones, equipo } = d); aviso(''); listo(true); pintar(); }
+    catch { if (real) aviso('No pudimos cargar el grimorio. Recarga la página para intentarlo otra vez.'); }
+  };
+  // Comunidad avisa cuándo mostrarlo y si la maestra es real.
+  document.addEventListener('aql-caldero', (e) => {
+    const esReal = (e as CustomEvent<boolean>).detail;
+    if (esReal === real && (proyectos.length || tareas.length)) return;
+    real = esReal; proyectos = []; tareas = []; objetivos = []; reuniones = []; equipo = [];
+    listo(!real);
+    if (real) { aviso('Cargando…'); pintar(); cargar(); } else { ejemplo(); aviso(EJEMPLO); pintar(); }
+  });
+  // Al volver a la pestaña trae lo que hayan cambiado las demás.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && real && !raiz.querySelector('dialog[open]')) cargar(); });
+</script>

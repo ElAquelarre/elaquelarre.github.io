@@ -9,7 +9,9 @@ resumen: "Riot nos invit√≥ como comunidad a su gran evento de Valorant en Bogot√
 portada: /media/superdome-2023.webp
 fotos:
   - /media/superdome-2023.webp
-destacado: false
+  - /media/superdome-2023-01.webp
+  - /media/superdome-2023-02.webp
+  - /media/superdome-2023-03.webp
 ---
 
 Participamos en las actividades de antes y durante el show junto a las comunidades de Riot LATAM.
